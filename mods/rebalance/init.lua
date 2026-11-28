@@ -1,11 +1,12 @@
 -- rebalance — Rebalance + QoL (design: docs/mods/rebalance.md).  The mod holds policy and numbers; everything it
 -- needs from the engine is loader API (mod.config pages + presets, mod.store, pause-menu pages, mod.game.*).
--- Built so far: 1.1 customer ledger, 1.2 deal history, 1.3 deal result line, 1.6 buying / selling banner,
--- 1.7 time cost on the town map, 1.8 order reminders, 4.12 save protection.
+-- Built so far: 1.1 customer ledger, 1.2 deal history, 1.3 deal result line, 1.5 over-budget hint, 1.6 buying /
+-- selling banner, 1.7 time cost on the town map, 1.8 order reminders, 1.9 news away from the shop, 1.10 stats in the
+-- item box, 4.12 save protection.
 local ui, cfg, game, store = mod.ui.native, mod.config, mod.game, mod.store
-if not (ui and ui.toast and cfg.page and game.customers and game.customers.on_deal and game.orders and game.time
-        and game.save and game.save.on_picker) then
-  mod.log("needs loader API 1.14") return
+if not (ui and ui.toast and cfg.page and game.customers and game.customers.limit and game.orders and game.time
+        and game.save and game.save.on_picker and game.items.on_window and game.news.text) then
+  mod.log("needs loader API 1.15") return
 end
 local R = { cfg = cfg, store = store }
 _G.rebalance = R
@@ -142,6 +143,11 @@ end
 game.customers.on_deal(function(e)
   R.last_deal = e
   remember(e)
+  if e.outcome == "over_budget" and not e.scripted and store.active() then      -- 1.5: this customer has said so once
+    local m = store.get("budget_miss") or {}
+    m["c" .. e.customer] = true
+    store.set("budget_miss", m)
+  end
   if cfg.get("deal_line") then
     R.last_line = R.deal_line(e)
     R.show_deal(e)
@@ -315,6 +321,110 @@ ui.on_draw(function()
   if R.deal_toasts then for _, t in ipairs(R.deal_toasts) do t.ticks = 0 end R.deal_toasts = nil end
   local l = ui.label(b[1], b[2])
   if l then ui.draw_label(l, 304, 216) else ui.text(304, 206, b[1], 0xff7f7f7f, 1, "c") end
+end)
+
+-- ── 1.5 Over-budget hint: requests and order pickups check your price against what the customer can pay ──
+-- The game sends the customer away ("I, uh, forgot my purse") when the price is over 1.2 × their budget (× the
+-- order's item count); the dial says so while you set it — after the first time it happened with that customer, or
+-- always.  It says nothing about the price they would accept.
+function R.over_budget()
+  local mode = cfg.get("budget_hint")
+  if mode == "off" then return nil end
+  local c = game.customers.active() and game.customers.current()
+  if not c or (c.state ~= 6 and c.state ~= 15) then return nil end
+  local l = game.customers.limit()
+  if not l or not l.over then return nil end
+  if mode == "after_fail" and not (store.get("budget_miss") or {})["c" .. c.id] then return nil end
+  return l
+end
+local OVER = { face = "Comic Sans MS", px = 15, weight = 900, top = 0xe6e9ff, bottom = 0x8f9bd8, edge_rgb = 0x10142a, edge = 2, shadow = 2, fat = 1 }
+ui.on_draw(function()
+  if not R.over_budget() then return end
+  local l = ui.label("More than they can pay", OVER)     -- under the banner, above the dial's bubble
+  if l then ui.draw_label(l, 304, 238) end
+end)
+
+-- ── 1.9 News away from the shop: the price news and fads in force, on the town map and in the Market's menu ──
+-- Tear reads them out once, in the morning; the game shows them nowhere else.  One short line each: what and for how
+-- long ("Longswords: price down, last day"); a fad keeps its sentence.
+local RATE = { [2] = "price way up", [1] = "price up", [-1] = "price down", [-2] = "price crash" }
+local function cap(x) return (x:gsub("^%l", string.upper)) end
+function R.news_lines()
+  if not cfg.get("news") then return {} end
+  local t = {}
+  for _, n in ipairs(game.news.active()) do
+    local txt = n.text or ""
+    local subj = txt:match("[Pp]rice of (.-) has %a+") or txt:match("Prices for (.-) are") or txt:match("market around (.-) has")
+    local line = (RATE[n.rate] and subj) and (cap(subj) .. ": " .. RATE[n.rate]) or txt:gsub("[%s!%.]+$", "")
+    local left = n.last_day and "last day" or ((n.days or 0) .. " days")
+    t[#t + 1] = { text = line .. " (" .. left .. ")", rate = n.rate or 0 }
+  end
+  table.sort(t, function(a, b) return math.abs(a.rate) > math.abs(b.rate) end)   -- prices first, fads after
+  return t
+end
+local function wrap(s, n)                  -- word wrap at n characters (the painted face is ~7 px a character)
+  local rows, row = {}, ""
+  for w in s:gmatch("%S+") do
+    if #row > 0 and #row + 1 + #w > n then rows[#rows + 1] = row; row = w else row = #row > 0 and (row .. " " .. w) or w end
+  end
+  if #row > 0 then rows[#rows + 1] = row end
+  return rows
+end
+local NEWS = { up = tk(13, 0xfff6a0, 0xff9a3a, 0x2a0c00), down = tk(13, 0xffffff, 0xb9c6ff, 0x14151c),
+               fad = tk(13, 0xffffff, 0xffc0d8, 0x2a0018), head = tk(11, 0xffffff, 0xc4c9d8, 0x14151c) }
+local function news_style(r) return r > 0 and NEWS.up or r < 0 and NEWS.down or NEWS.fad end
+-- rows: {text, style} with long fads wrapped
+function R.news_rows(width)
+  local rows = {}
+  for _, n in ipairs(R.news_lines()) do
+    for _, r in ipairs(wrap(n.text, width or 44)) do rows[#rows + 1] = { r, news_style(n.rate) } end
+  end
+  return rows
+end
+-- the map: bottom right over the stone wall, right-aligned to the screen edge, the newest line at the bottom
+ui.on_draw(function()
+  local rows = R.news_rows(44)
+  if #rows == 0 then return end
+  ui.anchored("R", function()
+    local y = 466 - 16 * (#rows - 1)
+    local h = ui.label("Market news", NEWS.head)
+    if h then ui.draw_label(h, 634 - h.w / 2, y - 15) end
+    for _, r in ipairs(rows) do
+      local l = ui.label(r[1], r[2])
+      if l then ui.draw_label(l, 634 - l.w / 2, y) end
+      y = y + 16
+    end
+  end)
+end, "map")
+-- the Market's menu (Buy / Sell / Leave): in the panel's empty rows under the options
+ui.on_draw(function()
+  local G = game.guild
+  if not G.here() or not G.market() or G.mode() ~= 1 or #G.options() > 3 then return end
+  local rows = R.news_rows(38)
+  if #rows == 0 then return end
+  local h = ui.label("Market news", NEWS.head)
+  local y = 186
+  if h then ui.draw_label(h, 460, y) end
+  for i = 1, math.min(#rows, 5) do
+    local l = ui.label(rows[i][1], rows[i][2])
+    if l then ui.draw_label(l, 460, y + 2 + 16 * i) end
+  end
+end, "guild")
+
+-- ── 1.10 Stats in the item box: gear's ATK / DEF / MAG / MDEF under its description ──
+-- The game prints them only on the Item Details page (Button 3).  Same numbers, same wording (the +N included),
+-- beside "Number possessed".
+game.items.on_window(function(e)
+  if not cfg.get("item_stats") or not e.gear or not e.priced then return end
+  local t = game.items.stats_text(e.handle)
+  if not t then return end
+  -- under "Number possessed"; a long line moves left (the price trend owns the row's left end) and then shrinks,
+  -- never reaching the "Button 3: Item Details" hint at the box's right edge
+  local sc, w = 0.8, ui.measure(t, 0.8) or 0
+  local x = 304
+  if x + w > 438 then x = math.max(190, 438 - w) end
+  if x + w > 438 then sc = 0.8 * (438 - x) / w end
+  ui.text(e.x + x, e.y + 446, t, e.colour, sc, "l", "x1")
 end)
 
 -- ── 4.12 Save protection: the save pickers never start on another game's slot, and say so before writing over one ──

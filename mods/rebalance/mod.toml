@@ -1,13 +1,13 @@
 [mod]
 id = "rebalance"
 name = "Rebalance + QoL"
-version = "0.2.0"
-description = "Explains the rules the game hides and removes friction that isn't a decision; balance options are off unless you pick them. In development: this version has the customer ledger with deal history (pause menu), the deal result line, trip times on the town map, order reminders, the buying / selling banner and save protection. Every change is a row on its own Options page. Saves stay vanilla."
+version = "0.3.0"
+description = "Explains the rules the game hides and removes friction that isn't a decision; balance options are off unless you pick them. In development: this version has the customer ledger with deal history (pause menu), the deal result line, an over-budget hint on the price dial, trip times and market news on the town map, order reminders, gear stats in the item box, the buying / selling banner and save protection. Every change is a row on its own Options page. Saves stay vanilla."
 authors = ["openrecet"]
 target_games = ["recettear_steam_en_1108"]
 
 [loader]
-api = "1.14"
+api = "1.15"
 
 # Presets (docs/mods/rebalance.md): Classic+ = information and fixes only, no simulation number changes;
 # Rebalanced = Classic+ and the friction fixes.  The rows built so far are information only, so the two agree.
@@ -72,6 +72,32 @@ type = "bool"
 default = true
 label = "Save Protection"
 description = "Saving starts on this game's file or an empty one; a warning before writing over another game"
+preset_vanilla = false
+
+# 1.5 Over-budget hint on the price dial (requests and order pickups: the deals with a budget check)
+[config.budget_hint]
+type = "string"
+values = ["off", "after_fail", "always"]
+labels = ["Off", "After a Miss", "Always"]
+default = "after_fail"
+label = "Over-Budget Hint"
+description = "The price dial says when your price is more than the customer can pay"
+preset_vanilla = "off"
+
+# 1.9 News away from the shop
+[config.news]
+type = "bool"
+default = true
+label = "News on the Map"
+description = "Price news and fads on the town map and in the Market menu"
+preset_vanilla = false
+
+# 1.10 Numbers on items
+[config.item_stats]
+type = "bool"
+default = true
+label = "Stats in the Item Box"
+description = "Gear shows its ATK / DEF / MAG / MDEF under its description"
 preset_vanilla = false
 
 # 1.6 Buying or selling shown in large on the haggle screen

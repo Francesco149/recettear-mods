@@ -1,6 +1,6 @@
 # Rebalance + QoL (working title) — design draft for feedback
 
-**Status: draft; 1.1, 1.2, 1.3, 1.6, 1.7, 1.8 and 4.12 are built (mod 0.2.0), the rest is not.** This is a proposal for a mod for the original PC Recettear (Steam
+**Status: draft; 1.1, 1.2, 1.3, 1.6, 1.7, 1.8 and 4.12 are built (mod 0.2.0); 1.5, 1.9 and 1.10 are built for the next version; the rest is not.** This is a proposal for a mod for the original PC Recettear (Steam
 EN 1.108) running on [recettear-mod-loader](https://github.com/Francesco149/recettear-mod-loader). Tell us
 what you would turn on, what you would never touch, and what is missing: open an issue on this repo.
 Short version and progress: [mods/rebalance](../../mods/rebalance/README.md).
@@ -43,8 +43,8 @@ dial, not a switch.
 | 1.6 | **Buying or selling** shown in large on the haggle screen. People pay 130 % for a customer's item by accident. | C | 1 |
 | 1.7 | **Time cost before you commit.** The town map says what each destination will cost, and what going home will cost, before you confirm. Dungeons cost 2 periods and a town stop on the same trip adds 1; the game says the first on a tooltip and the second nowhere. | C | 2 |
 | 1.8 | **Order reminders.** Morning line when an order is due today; a warning if you leave for a dungeon on a due day. | C | 1 |
-| 1.9 | **News and booms visible away from the shop** (Market, guilds, town map). | C | 1 |
-| 1.10 | **Numbers on items**: attack / defence / magic on gear, in the description box. | C | 1 |
+| 1.9 | **News and booms visible away from the shop**: the price news and fads in force, with the days they have left, on the town map and in the Market's menu. | C | 1 |
+| 1.10 | **Numbers on items**: attack / defence / magic on gear, in the description box. The game prints them only on the Item Details page (Button 3); this puts the same line (the +N included) under the description. | C | 1 |
 
 Open question: should **Full** budgets be the default for a second loop onward (you have "learned" the
 customers by then)?
@@ -144,6 +144,12 @@ action will not take any time" and "2 periods" in all of these cases. Also measu
 counts deals accepted on the first offer, at any price grade; any customer who haggles back or leaves
 without a deal ends it.
 
+Measured for 1.5 (2026-11-28): a request or an order pickup sends the customer away ("I, uh, forgot my purse") when
+your price is over 1.2 × their budget (× the number of items for an order). A third offer costs a reputation point
+**before** that check, so it can drop the customer a level and their budget with it: one customer accepted the check
+at 2,500 in the first round and failed it at 1,950 in the third. The hint uses the same numbers, including that.
+Item stats (1.10): a +N item adds N to its largest stat only (a +2 necklace with DEF 2 / MDEF 2 gives DEF 4 / MDEF 2).
+
 Two things players report differently from each other, which we will measure in the game before building
 on them: how orders are generated, and exactly when Euria appears.
 
@@ -171,8 +177,10 @@ are in openrecet `docs/findings/`, new facts get recorded there):
 | `mod.config` ✅ | Declarative settings (type, default, presets, help) → Options page, load / save, per-save overrides | every row |
 | `mod.store` ✅ | Per-save side data keyed to the save slot, following retail's save / load / bank backups / Clear Save Data; the save file itself stays vanilla | 1.2, 3.1, 3.2, 4.5 |
 | `mod.ui.native` additions | Pause-menu pages ✅, HUD drawing in the shop ✅ and on the town map ✅ (`on_draw`), toast / result line ✅; confirm box, world-space labels, HUD bars | 1.1–1.10, 4.2, 4.3 |
-| `mod.text` | Replace or add dialogue lines and item descriptions by script id; first-time tips | 1.4, 1.10 |
-| `mod.game.customers` | `budget(id)` (retail's `0x45ecc0`) ✅, `reputation(id)` / `roster()` ✅, `on_deal{grade, rep, xp, combo}` ✅, `on_combo_break{reason}` (cancellable), `set_closeness`, pick filter `on_pick{item}` | 1.1–1.5, 2.1, 2.3, 2.5 |
+| `mod.text` | Replace or add dialogue lines and item descriptions by script id; first-time tips | 1.4 |
+| `mod.game.items` ✅ additions | `stats(h)` / `stats_text(h)` (retail's own sum, +N included), `on_window` (draw in the item box) | 1.10 |
+| `mod.game.news` ✅ additions | `text` (the item named, as the game prints it), `rate`, `last_day`; `on_draw(fn, "guild")` | 1.9 |
+| `mod.game.customers` | `budget(id)` (retail's `0x45ecc0`) ✅, `reputation(id)` / `roster()` ✅, `on_deal{grade, rep, xp, combo}` ✅, `limit()` (the budget check on your price) ✅, `on_combo_break{reason}` (cancellable), `set_closeness`, pick filter `on_pick{item}` | 1.1–1.5, 2.1, 2.3, 2.5 |
 | `mod.game.orders` | Slots (10 × 20 bytes at bank + 173560) ✅, `on_morning` ✅, `on_clear` (cancellable → late pickup) | 1.8, 2.2 |
 | `mod.game.time` | `cost(dest)` preview ✅, `period` / `owed` ✅; `on_advance{site, cost}` over the sites (shop session, walk home, dungeon departure and exit) | 1.7 |
 | `mod.game.debt` | Schedule override (`0x48d997`), `on_payment{due, gold}` (editable), `on_gameover`, loop count | 3.1, 3.2 |

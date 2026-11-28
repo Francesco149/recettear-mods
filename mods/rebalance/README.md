@@ -60,7 +60,8 @@ voices. Nothing in the mod shows you the accepted price before you make an offer
 | Classic+ : customer ledger (pause menu → Customers), buying / selling banner | done (0.1.0) |
 | Classic+ : deal result line, deal history, trip time on the town map, order reminders | done (0.2.0) |
 | Classic+ : save protection | done (0.2.0) |
-| Classic+ : honest tutorial lines, over-budget hint, news away from the shop, numbers on items | next |
+| Classic+ : over-budget hint, news away from the shop, stats in the item box | done (next version) |
+| Classic+ : honest tutorial lines, drop labels, boss health bar | next |
 | Rebalanced: combo, late orders, gear, scene skipping, companions | not started |
 | Options: debt, extension, completion odds, expeditions | not started |
 | Dungeon features from the HD Edition | not started |
@@ -96,6 +97,18 @@ Each step is published here as it lands, with the rows it adds.
   the game you came from) and after the ending (where the game starts on file 001, keeping your pre-ending save
   safe). Choosing a file that holds another game asks "File 006 holds another game (Day 2). Overwrite it?" with the
   cursor on No; your own game's file gets the game's usual question.
+
+## Coming in the next version
+
+- **Over-Budget Hint** (Off / After a Miss / Always; default After a Miss): on a request or an order pickup, the price
+  dial says "More than they can pay" while your price is over what that customer can pay. "After a Miss" turns it on
+  for a customer once they have walked away over a price ("I, uh, forgot my purse"). It never shows the price they
+  would accept.
+- **News on the Map**: the price news and fads in force, with the days they have left ("Longswords: price down (last
+  day)"), in the bottom right of the town map and under the Market's menu. Tear reads them out once in the morning;
+  the game shows them nowhere else.
+- **Stats in the Item Box**: gear shows "ATK+12 DEF+3" under its description, the numbers the game keeps on the Item
+  Details page (Button 3), the +N included.
 
 One thing we learned while measuring: the combo counts deals accepted on your **first offer**, whatever the price
 (it is not only for "Just" prices). Any customer who haggles back or leaves without a deal ends it.
