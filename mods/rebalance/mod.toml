@@ -2,7 +2,7 @@
 id = "rebalance"
 name = "Rebalance + QoL"
 version = "0.3.0"
-description = "Explains the rules the game hides and removes friction that isn't a decision; balance options are off unless you pick them. In development: this version has the customer ledger with deal history (pause menu), the deal result line, an over-budget hint on the price dial, trip times and market news on the town map, order reminders, gear stats in the item box, the buying / selling banner and save protection. Every change is a row on its own Options page. Saves stay vanilla."
+description = "Explains the rules the game hides and removes friction that isn't a decision; balance options are off unless you pick them. In development: customer ledger with faces and deal history, deal result line, over-budget hint, trip times and market news on the map, order tracker, gear stats in the item box, an honest selling lesson, drop labels and a boss health bar; in Rebalanced also: saying no keeps your combo, missed orders are picked up late, seen scenes fast-forward from loop 2, Recette and Tear fade out of the way in dungeons. Every change is a row on its own Options page. Saves stay vanilla."
 authors = ["openrecet"]
 target_games = ["recettear_steam_en_1108"]
 

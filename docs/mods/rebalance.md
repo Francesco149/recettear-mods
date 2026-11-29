@@ -1,6 +1,6 @@
 # Rebalance + QoL (working title) — design draft for feedback
 
-**Status: draft; 1.1, 1.2, 1.3, 1.6, 1.7, 1.8 and 4.12 are built (mod 0.2.0); 1.5, 1.9 and 1.10 are built for the next version; the rest is not.** This is a proposal for a mod for the original PC Recettear (Steam
+**Status: draft; 1.1, 1.2, 1.3, 1.6, 1.7, 1.8 and 4.12 are built (mod 0.2.0); 1.4, 1.5, 1.9, 1.10, 2.1, 2.2, 3.3, 4.1, 4.2 and 4.3 are built for the next version; the rest is not.** This is a proposal for a mod for the original PC Recettear (Steam
 EN 1.108) running on [recettear-mod-loader](https://github.com/Francesco149/recettear-mod-loader). Tell us
 what you would turn on, what you would never touch, and what is missing: open an issue on this repo.
 Short version and progress: [mods/rebalance](../../mods/rebalance/README.md).
@@ -149,6 +149,12 @@ your price is over 1.2 × their budget (× the number of items for an order). A 
 **before** that check, so it can drop the customer a level and their budget with it: one customer accepted the check
 at 2,500 in the first round and failed it at 1,950 in the third. The hint uses the same numbers, including that.
 Item stats (1.10): a +N item adds N to its largest stat only (a +2 necklace with DEF 2 / MDEF 2 gives DEF 4 / MDEF 2).
+
+Measured for 2.1 / 2.2 (2026-11-29): refusing to take a new order never ended the combo; turning down a seller can
+only be done with an offer they walk away from. An order whose day you skip comes back at the next opening, but
+only to scold you ("I had an order, remember?"): no hand-over, and the order is gone. 2.2 turns that visit into a
+real pickup. For 3.3: the game already fast-forwards a scene you have seen while Button 3 is held (Options →
+"Unread Text Skip" extends it to unseen ones); the row presses it for you from loop 2.
 
 Two things players report differently from each other, which we will measure in the game before building
 on them: how orders are generated, and exactly when Euria appears.

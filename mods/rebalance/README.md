@@ -61,8 +61,9 @@ voices. Nothing in the mod shows you the accepted price before you make an offer
 | Classic+ : deal result line, deal history, trip time on the town map, order reminders | done (0.2.0) |
 | Classic+ : save protection | done (0.2.0) |
 | Classic+ : over-budget hint, news away from the shop, stats in the item box | done (next version) |
-| Classic+ : honest tutorial lines, drop labels, boss health bar | next |
-| Rebalanced: combo, late orders, gear, scene skipping, companions | not started |
+| Classic+ : honest tutorial lines, drop labels, boss health bar | done (next version) |
+| Rebalanced: combo, late orders, scene skipping, companions | done (next version) |
+| Rebalanced: adventurers' gear (2.3), fusion choice, discard, window shelf fix | not started |
 | Options: debt, extension, completion odds, expeditions | not started |
 | Dungeon features from the HD Edition | not started |
 
@@ -110,7 +111,27 @@ Each step is published here as it lands, with the rows it adds.
 - **Stats in the Item Box**: gear shows "ATK+12 DEF+3" under its description, the numbers the game keeps on the Item
   Details page (Button 3), the +N included.
 
+- **Faces in the Notebook**: the customer ledger and the Orders page show the selected customer's face beside the
+  list, so "Woman" and "Woman" are no longer a guess.
+- **Honest Tutorial**: Tear's selling lesson (and her Selling Lecture) now says what the game rewards: a price the
+  customer takes at once is worth the most, in EXP and in trust, and trust is what grows their wallet. The first
+  Just price, Near pin, Just Combo and boom of a game each get a short tip on a card with Tear's face.
+- **Saying No Keeps Combo** (Rebalanced): turning a seller away, answering a request with "Nothing" or not having an
+  order's goods no longer ends the Just Combo. Haggling back, going over budget, an overpriced offer and the wrong
+  item still do. (Refusing to take a new order never ended it.)
+- **Late Order Pickups** (Rebalanced): a customer whose order you missed comes back at your next opening and picks it
+  up late, with the game's own late line and no reputation for it. In the unmodded game that visit only scolds you
+  and the order is gone; an on-time pickup without the goods also gets this one late chance.
+- **Skip Seen Scenes** (Rebalanced): from the second loop, scenes you have already watched fast-forward by themselves,
+  using the game's own fast-forward (every scene still plays out in full, just quickly). Hold Button 4 to watch one.
+- **Recette and Tear** (dungeons; Rebalanced: Faded): they fade while their sprite is over the adventurer or an enemy,
+  or stay hidden. Display only.
+- **Drop Labels**: item names over the drops lying near the adventurer, the one Button 1 would take in yellow, and
+  "New!" over items not in your book yet.
+- **Boss Health Bar**: on boss floors, a long bar at the bottom of the screen with each boss's level and HP, kept
+  up the whole fight (the game's own plate shows only the last enemy you hit, for three seconds).
+
 One thing we learned while measuring: the combo counts deals accepted on your **first offer**, whatever the price
 (it is not only for "Just" prices). Any customer who haggles back or leaves without a deal ends it.
 
-Nothing in 0.2.0 changes the simulation.
+Nothing in 0.2.0 changes the simulation. In the next version, Saying No Keeps Combo and Late Order Pickups do: they are on in Rebalanced and off in Classic+.
