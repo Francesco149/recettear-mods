@@ -317,7 +317,7 @@ function R.order_rows()
   local rows = {}
   for _, o in ipairs(R.pending()) do
     local w = when(o)
-    rows[#rows + 1] = { label = ("%s: %d %s"):format(o.name or "?", o.qty or 0, o.kind_name or "?"), order = o.index,
+    rows[#rows + 1] = { label = ("%s: %d %s"):format(o.name or "?", o.qty or 0, o.kind_name or "?"), order = o.index, customer = o.customer,
                         value = function() return w end,
                         help = o.coming and "They are on their way: have it at hand" or o.days <= 0 and "They come for it when you open the store"
                                or "Have it in stock by then" }
@@ -334,6 +334,10 @@ function R.pages_sync()            -- the pages exist only while their rows are 
     orders_page = ui.page("pause", "Orders", {})
     orders_page.width = 400
     orders_page.on_open = function(p) p.rows = R.order_rows() end
+    orders_page.draw = function(sx, by, row)
+      local r = orders_page.rows[(row or 0) + 1]
+      if r and r.customer then R.draw_portrait(r.customer, sx + 8, by + 104, 104) end
+    end
   end
   if orders_page then orders_page.hidden = not on end
   ui.pause_label = (on and cfg.get("ledger") ~= "off") and "Notebook" or nil
