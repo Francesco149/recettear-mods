@@ -607,7 +607,7 @@ function R.drop_labels()             -- {text, new, reach, x, y} for the drops i
   return out
 end
 
--- 4.3: the boss's HP on boss floors, a long bar at the bottom of the screen (retail's own plate only shows the last
+-- 4.3: the boss's HP on boss floors, a bar at the top middle of the screen (retail's own plate only shows the last
 -- enemy hit, for 3 seconds).  Bar pieces from retail's ene_hp2.tga; one bar per boss alive (pairs, the golem's hands).
 local BOSS_LV = tk(12, 0xffffff, 0xffd0d0, 0x2a0000)
 function R.boss_rows()
@@ -625,8 +625,10 @@ local function boss_draw()
   local n = math.min(#rows, 3)
   for i = 1, n do
     local b = rows[i]
-    local W, H = 320, 14
-    local x, y = 160, 458 - (n - i) * 22
+    -- top middle, under the gold / day HUD's band and clear of retail's own plate (top right): the bottom of the
+    -- screen is the party HUD and the floor plate
+    local W, H = 240, 12
+    local x, y = 200, 78 + (i - 1) * 20
     local f = math.max(0, math.min(1, (b.bar or b.hp) / math.max(b.max_hp or 1, 1)))
     if atlas then
       ui.quad(atlas, x, y, W, H, 56, 148, 263, 167)
@@ -635,8 +637,9 @@ local function boss_draw()
       ui.fill(x - 1, y - 1, W + 2, H + 2, 0xff2a0a0a); ui.fill(x, y, W * f, H, 0xffd03030)
     end
     local lv = ui.label(("Lv %d"):format((b.level or 0) + 1), BOSS_LV)
-    if lv then ui.draw_label(lv, x - 4 - lv.w / 2, y + H / 2) end
-    ui.text(x + W + 6, y - 3, ("%d/%d"):format(math.ceil(b.hp), math.floor(b.max_hp or 0)), 0xff7f7f7f, 0.7)
+    if lv then ui.draw_label(lv, x - 6 - lv.w / 2, y + H / 2) end
+    local hp = ui.label(("%d/%d"):format(math.ceil(b.hp), math.floor(b.max_hp or 0)), BOSS_LV)
+    if hp then ui.draw_label(hp, x + W + 6 + hp.w / 2, y + H / 2) end
   end
 end
 
