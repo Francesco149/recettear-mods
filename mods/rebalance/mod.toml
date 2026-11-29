@@ -135,6 +135,17 @@ description = "Adventurers pass over gear worse than what they wear, and never s
 preset_classic = false
 preset_vanilla = false
 
+# 2.6 Fusion: which copies it uses (Plain changes the simulation)
+[config.fusion]
+type = "string"
+values = ["off", "best", "plain"]
+labels = ["Game's Box", "Best Copies", "Plain Copies"]
+default = "best"
+label = "Fusion Uses"
+description = "The fusion box says which copies it takes; Plain Copies keeps your best +N ones (a weaker result)"
+preset_classic = "best"
+preset_vanilla = "off"
+
 # 2.7 Discard at home (changes the simulation: you choose to lose an item)
 [config.discard]
 type = "bool"

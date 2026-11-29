@@ -64,7 +64,7 @@ voices. Nothing in the mod shows you the accepted price before you make an offer
 | Classic+ : honest tutorial lines, drop labels, boss health bar | done (next version) |
 | Rebalanced: combo, late orders, scene skipping, companions | done (next version) |
 | Rebalanced: adventurers' gear (2.3), discard (2.7), window table fix (2.8), autosave (4.8) | done (next version) |
-| Rebalanced: fusion choice (2.6) | not started |
+| Rebalanced: fusion choice (2.6) | done (next version) |
 | Options: debt size (3.1), shorter expeditions (4.11) | done (next version) |
 | Options: extension, completion odds | not started |
 | Dungeon features from the HD Edition | not started |
@@ -137,6 +137,9 @@ Each step is published here as it lands, with the rows it adds.
   slot, and keep their own piece if they pay for a worse one anyway (a request, an order). "Better" = a higher total of
   ATK, DEF, MAG and MDEF, the +N included. In the unmodded game one higher stat is enough: a sword with +1 ATK and
   7 less DEF replaces the old one.
+- **Fusion Uses**: the fusion box says which copies it will take ("Uses Iron Sword+3, Slime Liver"). The game takes
+  your best +N copies first; "Plain Copies" takes the lowest ones instead (a weaker result, your good copies kept). The
+  result's name stays the game's surprise.
 - **Discard at Home** (Rebalanced): the pause menu's Items page offers the game's own "Throw Away" in the shop too, not
   only in dungeons.
 - **Window Table Fix**: after the second expansion the window table's fourth place can't be reached (the table along

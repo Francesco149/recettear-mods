@@ -9,7 +9,7 @@ if not (ui and ui.toast and cfg.page and game.customers and game.customers.limit
         and game.save and game.save.on_picker and game.items.on_window and game.news.text
         and game.customers.on_combo_break and game.orders.late_pickups and game.dungeon.drops and game.party.set_alpha
         and game.camera.project and game.text and game.events and game.customers.on_equip and game.debt and game.debt.scale and game.debt.on_short
-        and game.time.short_trips and game.inventory.discard_at_home and game.shop.fix_window_table and game.save.write) then
+        and game.time.short_trips and game.inventory.discard_at_home and game.shop.fix_window_table and game.save.write and game.guild.fusion_plan) then
   mod.log("needs loader API 1.17") return
 end
 local bit = bit or require("bit")
@@ -688,6 +688,43 @@ function R.autosave_forget() autosaved_day = nil end   -- tests: as if the day h
 mod.on_frame(function() if mod.frame() % 20 == 0 then R.autosave_tick() end end)
 store.on_load(function(reason) autosaved_day = (reason == "load") and game.calendar.day() or nil end)   -- not straight after a load
 
+-- ── 2.6 Fusion: say which copies it takes, and let you keep your best ones ──
+-- The game takes the best +N copy of each ingredient first (the result's +N is what the copies add up to, at most 15).
+-- "Plain Copies" takes the lowest +N copies instead (a weaker result, your good copies kept).  Either way the box says
+-- what will be used: "Uses Iron Sword+3, Slime Liver x2" (the result stays the game's surprise).
+local function fusion_sync() game.guild.fusion_policy(cfg.get("fusion") == "plain" and "plain" or nil) end
+fusion_sync()
+function R.fusion_uses(plan)
+  local order, count = {}, {}
+  local uses = {}
+  for i, h in ipairs(plan.uses) do uses[i] = h end
+  table.sort(uses, function(a, b)                       -- copies with a +N first (the ones worth knowing about)
+    local pa, pb = bit.band(a, 0xf), bit.band(b, 0xf)
+    if pa ~= pb then return pa > pb end
+    return a < b
+  end)
+  for _, h in ipairs(uses) do
+    local n = game.items.name(h) or "?"
+    if not count[n] then order[#order + 1] = n; count[n] = 0 end
+    count[n] = count[n] + 1
+  end
+  local t = {}
+  for _, n in ipairs(order) do t[#t + 1] = count[n] > 1 and (n .. " x" .. count[n]) or n end
+  local line = "Uses " .. table.concat(t, ", ")
+  if #line > 44 then line = line:sub(1, 41) .. "..." end
+  return line, plan.plus
+end
+game.guild.on_fusion_box(function(e)
+  if cfg.get("fusion") == "off" or not e.recipe then return nil end
+  local plan = game.guild.fusion_plan(cfg.get("fusion") == "plain" and "plain" or "retail", e.recipe)
+  if not plan or plan.short or #plan.uses == 0 then return nil end
+  local line, plus = R.fusion_uses(plan)
+  R.last_fusion = { line = line, plus = plus, uses = plan.uses }
+  local head, tail = (e.text or ""):match("^(.-)<BR>(.*)$")        -- retail's own words kept (an unknown result stays hidden)
+  if not head then return nil end
+  return head .. " " .. tail .. "<BR>" .. line                   -- the box has two rows: "Fusing Helm. Continue?" / Uses
+end)
+
 -- ── 4.11 Shorter expeditions: a dungeon run costs 1 period instead of 2 ──
 local function trips_sync() game.time.short_trips(cfg.get("short_trips")) end
 trips_sync()
@@ -949,5 +986,6 @@ cfg.on_change(function(key)
   if key == "short_trips" then trips_sync() end
   if key == "discard" then discard_sync() end
   if key == "window_table" then window_sync() end
+  if key == "fusion" then fusion_sync() end
   if key == "honest_tutorial" then tuto_apply() end
 end)
