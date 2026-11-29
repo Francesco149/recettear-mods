@@ -42,6 +42,43 @@ function R.ledger_rows()
   end
   return rows
 end
+-- The selected customer's face beside the list (their dialogue standee, cropped to head and shoulders), so you can
+-- tell "Woman" from "Woman".  Pictures load on demand through retail's own loader; the last four stay loaded.
+local PORTRAIT_KEEP = 4
+local portraits, portrait_order = {}, {}
+function R.portrait(id)
+  local p = portraits[id]
+  if p ~= nil then return p or nil end
+  local path = game.customers.portrait and game.customers.portrait(id)
+  if not path or not mod.assets.load then portraits[id] = false return nil end
+  local slot, box = mod.assets.load(path, 512, 512)
+  if not slot then mod.log("[ledger] no portrait for " .. id .. ": " .. tostring(box)) portraits[id] = false return nil end
+  box = box or { 0, 0, 512, 512 }
+  -- head and shoulders: a square from just above the top of the figure, as wide as 45 % of its height
+  local side = math.max(150, math.min(240, (box[4] - box[2]) * 0.45))
+  local cx = (box[1] + box[3]) / 2
+  local u0 = math.max(0, math.min(512 - side, cx - side / 2))
+  local v0 = math.max(0, box[2] - 10)
+  p = { slot = slot, path = path, u0 = u0, v0 = v0, side = side }
+  portraits[id] = p
+  portrait_order[#portrait_order + 1] = id
+  while #portrait_order > PORTRAIT_KEEP do
+    local old = table.remove(portrait_order, 1)
+    if portraits[old] then mod.assets.free(portraits[old].slot) end
+    portraits[old] = nil
+  end
+  return p
+end
+local function draw_portrait(id, x, y, size)
+  local p = id and R.portrait(id)
+  if not p then return end
+  ui.fill(x - 3, y - 3, size + 6, size + 6, 0xffc89a48)          -- a gold frame on a dark card, like the panel's edge
+  ui.fill(x - 1, y - 1, size + 2, size + 2, 0xff2a1a08)
+  ui.fill(x, y, size, size, 0xff3a3550)
+  ui.quad(p.slot, x, y, size, size, p.u0, p.v0, p.u0 + p.side, p.v0 + p.side)
+end
+R.draw_portrait = draw_portrait
+
 local ledger
 local function ledger_sync()          -- the page exists only while the row is on
   local on = cfg.get("ledger") ~= "off"
@@ -50,6 +87,10 @@ local function ledger_sync()          -- the page exists only while the row is o
     ledger.width = 400
     ledger.visible = 4                 -- four customers at a time: the space under them is the selected one's card
     ledger.on_open = function(p) p.rows = R.ledger_rows() end
+    ledger.draw = function(sx, by, row)          -- left of the panel (x 0..120 of the 4:3 view)
+      local r = ledger.rows[(row or 0) + 1]
+      if r and r.customer then draw_portrait(r.customer, sx + 8, by + 104, 104) end
+    end
   end
   if ledger then ledger.hidden = not on end
   if R.pages_sync then R.pages_sync() end
