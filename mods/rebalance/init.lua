@@ -208,20 +208,30 @@ end)
 -- ── 1.8 Order reminders: each morning (and when a save is loaded), what is due today and tomorrow ──
 -- An order is gone the moment the shop opens on its day, served or not, so the day it is due is the day to know.
 local function order_text(o) return ("%s, %d %s"):format(o.name or "?", o.qty or 0, o.kind_name or "?") end
-function R.reminders(orders)
-  local lines = {}
+function R.reminders(orders)       -- at most two lines: what is due today (overdue included), what is due tomorrow
+  local today, tomorrow = {}, {}
   for _, o in ipairs(orders or game.orders.list()) do
-    if o.days < 0 then lines[#lines + 1] = "Order overdue: " .. order_text(o)
-    elseif o.days == 0 then lines[#lines + 1] = "Order due today: " .. order_text(o)
-    elseif o.days == 1 then lines[#lines + 1] = "Order due tomorrow: " .. order_text(o) end
+    if o.days <= 0 then today[#today + 1] = o elseif o.days == 1 then tomorrow[#tomorrow + 1] = o end
   end
+  local function line(head, l)
+    if #l == 0 then return nil end
+    if #l == 1 then return head .. ": " .. order_text(l[1]) end
+    local names = {}
+    for i = 1, math.min(#l, 3) do names[i] = l[i].name or "?" end
+    return ("%d orders %s: %s%s"):format(#l, head:match("due .*"), table.concat(names, ", "), #l > 3 and (", +" .. (#l - 3)) or "")
+  end
+  local lines = {}
+  local late = false
+  for _, o in ipairs(today) do if o.days < 0 then late = true end end
+  lines[#lines + 1] = line(#today == 1 and late and "Order overdue" or "Order due today", today)
+  lines[#lines + 1] = line("Order due tomorrow", tomorrow)
   return lines
 end
 local REMIND = { face = "Comic Sans MS", px = 16, weight = 900, top = 0xffffff, bottom = 0xffc0d8, edge_rgb = 0x2a0018, edge = 2, shadow = 2, fat = 1 }
 local function remind(orders)
   if not cfg.get("order_reminders") then return end
   R.last_reminders = R.reminders(orders)
-  for i, l in ipairs(R.last_reminders) do ui.toast(l, { id = "rebalance.order" .. i, y = 132, ticks = 480, style = REMIND }) end
+  for i = 1, 2 do ui.toast(R.last_reminders[i] or "", { id = "rebalance.order" .. i, y = 132, ticks = R.last_reminders[i] and 480 or 0, style = REMIND }) end
 end
 game.orders.on_morning(remind)
 store.on_load(function(reason) if reason == "load" then remind() end end)
@@ -714,7 +724,45 @@ game.orders.on_morning(function()
   for _, n in ipairs(game.news.active()) do if n.rate == 0 then tip("boom") end end
 end)
 local TIP = tk(13, 0xffffff, 0xffe0a0, 0x2a0c00)
-local TIP_TICKS = 480
+local TIP_TICKS, TIP_IN, TIP_OUT = 480, 15, 30
+local TIP_FACE, TIP_PAD, TIP_LINE = 64, 8, 19
+local function argb(a, rgb) return bit.bor(bit.lshift(math.floor(math.max(0, math.min(1, a)) * 255), 24), rgb) end
+-- the card's geometry for a tip: {x, y, w, h, face {x, y, s}, lines {label, cx, cy}} (virtual 640×480, left side)
+function R.tip_layout(id)
+  local lines = R.TIPS[id]
+  if not lines then return nil end
+  local labs, tw = {}, 0
+  for i, l in ipairs(lines) do
+    labs[i] = ui.label(l, TIP)
+    if labs[i] then tw = math.max(tw, labs[i].w) end
+  end
+  local th = #lines * TIP_LINE
+  local h = math.max(TIP_FACE, th) + 2 * TIP_PAD
+  local w = TIP_PAD + TIP_FACE + TIP_PAD + tw + TIP_PAD + 4
+  local x, y = 8, 300
+  local t = { x = x, y = y, w = w, h = h, face = { x = x + TIP_PAD, y = y + (h - TIP_FACE) / 2, s = TIP_FACE }, lines = {} }
+  local cx = x + TIP_PAD + TIP_FACE + TIP_PAD + tw / 2 + 2      -- the text block centred in the space right of the face
+  local y0 = y + (h - th) / 2 + TIP_LINE / 2
+  for i, lab in ipairs(labs) do t.lines[i] = { lab, cx, y0 + (i - 1) * TIP_LINE } end
+  return t
+end
+local function tip_draw(id, a)
+  local t = R.tip_layout(id)
+  if not t then return end
+  ui.anchored("L", function()            -- one alpha for every piece: the card, its frame, the face and the text
+    ui.fill(t.x - 2, t.y - 2, t.w + 4, t.h + 4, argb(a, 0xc89a48))
+    ui.fill(t.x, t.y, t.w, t.h, argb(a * 0.88, 0x180c04))
+    local f = R.portrait_path and R.portrait_path("bmp/ivent/02tear_00.tga")
+    if f then
+      ui.fill(t.face.x - 1, t.face.y - 1, t.face.s + 2, t.face.s + 2, argb(a, 0x8a6a30))
+      ui.fill(t.face.x, t.face.y, t.face.s, t.face.s, argb(a, 0x3a3550))
+      ui.quad(f.slot, t.face.x, t.face.y, t.face.s, t.face.s, f.u0, f.v0, f.u0 + f.side, f.v0 + f.side, argb(a, 0xffffff))
+    end
+    for _, l in ipairs(t.lines) do ui.draw_label(l[1], l[2], l[3], argb(a, 0xffffff)) end
+  end)
+end
+R.tip_draw = tip_draw
+function R.tip_preview(id) tip_queue[#tip_queue + 1] = id end      -- tests / screenshots: show one now
 ui.on_draw(function()
   if not tip_now and #tip_queue > 0 and not game.customers.active() and not game.scene.dialog() then
     tip_now = { id = table.remove(tip_queue, 1), age = 0 }
@@ -722,17 +770,7 @@ ui.on_draw(function()
   if not tip_now then return end
   tip_now.age = tip_now.age + 1
   if tip_now.age > TIP_TICKS then tip_now = nil return end
-  local lines = R.TIPS[tip_now.id]
-  local a = math.min(1, tip_now.age / 15, (TIP_TICKS - tip_now.age) / 30)
-  local x, y = 8, 300
-  ui.fill(x, y, 300, 84, bit.bor(bit.lshift(math.floor(0xc0 * a), 24), 0x180c04))
-  ui.fill(x, y, 300, 2, 0xffc89a48); ui.fill(x, y + 82, 300, 2, 0xffc89a48)
-  local face = R.portrait_path and R.portrait_path("bmp/ivent/02tear_00.tga")
-  if face then ui.quad(face.slot, x + 4, y + 4, 76, 76, face.u0, face.v0, face.u0 + face.side, face.v0 + face.side) end
-  for i, l in ipairs(lines) do
-    local lab = ui.label(l, TIP)
-    if lab then ui.draw_label(lab, x + 88 + lab.w / 2, y + 4 + 25 * i - 8) end
-  end
+  tip_draw(tip_now.id, math.min(1, tip_now.age / TIP_IN, (TIP_TICKS - tip_now.age) / TIP_OUT))
 end)
 
 -- ── 3.3 Skip what you have seen: from the second loop, a scene already watched fast-forwards by itself ──

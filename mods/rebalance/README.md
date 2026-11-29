@@ -90,7 +90,7 @@ Each step is published here as it lands, with the rows it adds.
   to the full list, the "Orders" page under the pause menu's "Notebook" entry (beside the customer ledger). Once you
   open the store on the day it reads "Coming in today" until that customer has been.
 - **Order Reminders**: a line in the morning and when you load a save: "Order due today: Louie, 2 scarves" (also "due
-  tomorrow").
+  tomorrow"); several orders on one day share a line ("3 orders due today: Louie, Woman, Man").
 - **Buy / Sell Banner**: "You are buying" or "You are selling" above the price dial, for shelf sales, requests,
   order pickups and customers selling to you.
 - **Save Protection**: the save screen starts on this game's file, or on the first empty file if this game has not
