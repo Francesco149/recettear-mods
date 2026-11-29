@@ -9,7 +9,7 @@ if not (ui and ui.toast and cfg.page and game.customers and game.customers.limit
         and game.save and game.save.on_picker and game.items.on_window and game.news.text
         and game.customers.on_combo_break and game.orders.late_pickups and game.dungeon.drops and game.party.set_alpha
         and game.camera.project and game.text and game.events and game.customers.on_equip and game.debt and game.debt.scale and game.debt.on_short
-        and game.time.short_trips and game.inventory.discard_at_home and game.shop.fix_window_table and game.save.write and game.guild.fusion_plan and game.dungeon.on_drop and game.dungeon.on_drop_done and game.dungeon.use_item) then
+        and game.time.short_trips and game.inventory.discard_at_home and game.shop.fix_window_table and game.save.write and game.guild.fusion_plan and game.dungeon.on_drop and game.dungeon.on_drop_done and game.dungeon.use_item and game.dungeon.on_chest) then
   mod.log("needs loader API 1.17") return
 end
 local bit = bit or require("bit")
@@ -842,6 +842,25 @@ D.on_drop(function(e)
   local w = R.drop_weights(e, mult, is_new)
   if w then R.last_drop = { type = e.type, before = e.weights, after = w } end
   return w
+end)
+
+-- …and chests: the chest's tier stays the game's; within it, unfound items weigh ×2 / ×3 (the pick is redrawn from the
+-- game's own random state, read and never advanced, so a replay stays a replay).
+function R.chest_pick(c, mult, new, seed)
+  local total, ws = 0, {}
+  for i, x in ipairs(c) do ws[i] = x.w * (new(x.id) and mult or 1); total = total + ws[i] end
+  if total <= 0 then return nil end
+  local u = (bit.band(bit.bxor(seed * 1103515245 + 12345, bit.rshift(seed, 7)), 0x7fffffff) % 100000) / 100000 * total
+  for i, x in ipairs(c) do u = u - ws[i]; if u < 0 then return x.id end end
+  return c[#c].id
+end
+D.on_chest(function(e)
+  local mult = R.ODDS[cfg.get("completion")] or 1
+  if mult <= 1 then return nil end
+  local seed = bit.bxor(D.rng_state() or 0, e.id * 2654435761 % 4294967296, math.floor((e.x or 0) * 1000))
+  local id = R.chest_pick(e.candidates, mult, is_new, seed)
+  R.last_chest = { tier = e.tier, retail = e.id, id = id }
+  return id
 end)
 
 -- 4.6 Bosses drop more: a boss's kill also drops one of its own items, always (retail: at most one, and on a boss

@@ -217,7 +217,7 @@ values = ["x1", "x2", "x3"]
 labels = ["Normal", "x2 Unfound", "x3 Unfound"]
 default = "x1"
 label = "Completion Odds"
-description = "Enemy drops you have never found come twice or three times as often"
+description = "Enemy and chest items you have never found come twice or three times as often"
 preset_classic = "x1"
 preset_vanilla = "x1"
 
