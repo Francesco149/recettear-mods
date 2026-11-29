@@ -9,7 +9,7 @@ if not (ui and ui.toast and cfg.page and game.customers and game.customers.limit
         and game.save and game.save.on_picker and game.items.on_window and game.news.text
         and game.customers.on_combo_break and game.orders.late_pickups and game.dungeon.drops and game.party.set_alpha
         and game.camera.project and game.text and game.events and game.customers.on_equip and game.debt and game.debt.scale and game.debt.on_short
-        and game.time.short_trips and game.inventory.discard_at_home and game.shop.fix_window_table and game.save.write and game.guild.fusion_plan and game.dungeon.on_drop and game.dungeon.on_drop_done and game.dungeon.use_item and game.dungeon.on_chest) then
+        and game.time.short_trips and game.inventory.discard_at_home and game.shop.fix_window_table and game.save.write and game.guild.fusion_plan and game.dungeon.on_drop and game.dungeon.on_drop_done and game.dungeon.use_item and game.dungeon.on_chest and game.dungeon.on_leave) then
   mod.log("needs loader API 1.17") return
 end
 local bit = bit or require("bit")
@@ -913,6 +913,63 @@ mod.on_tick(function()
     R.last_heal = { handle = h, hp = dhp }
     mod.log(("[heal] %s: HP +%d"):format(tostring(game.items.name(h)), dhp))
   end
+end)
+
+-- 4.5 Dungeon insurance (our version; the HD Edition only teased the name): on the way into a dungeon the fee is
+-- taken (by dungeon: 500 / 1,500 / 4,000 / 10,000 / 25,000 pix; not insured if you can't pay it).  After a defeat you
+-- pick your items as usual, and then your three most valuable other bag items come home too.
+R.INSURANCE_FEE = { [0] = 500, 1500, 4000, 10000, 25000 }
+R.INSURANCE_KEEP = 3
+local insured, armed = nil, false
+local INS = tk(14, 0xffffff, 0xc9d4ff, 0x14151c)
+mod.on_tick(function()
+  local scene = mod.mem.read_i32(0x438b1c0) or 0
+  if scene == 11 then armed = true end                   -- the Adventurers' Guild: the next dungeon entry is a departure
+  local here = D.here()
+  if scene == 8 or (scene == 1 and not here) then insured = nil end   -- the town map or the shop (scene 1 is the dungeon too)
+  if here and armed then
+    armed = false
+    if not cfg.get("insurance") then return end
+    local fee = R.INSURANCE_FEE[D.id() or 0] or 25000
+    local bank = 0x44e3798 + (mod.mem.read_i32(0x438b1e0) or 0) * 0x2dfc8
+    local gold = mod.mem.read_i32(bank + 12) or 0
+    if gold >= fee then
+      mod.mem.write_i32(bank + 12, gold - fee)
+      insured = { fee = fee, dungeon = D.id() }
+      ui.toast(("Insured for this trip: %s pix"):format(commas(fee)), { id = "rebalance.ins", y = 120, ticks = 240, style = INS })
+      mod.log(("[insurance] dungeon %d: %d pix"):format(D.id() or -1, fee))
+    else
+      insured = nil
+      ui.toast(("Not insured: the fee is %s pix"):format(commas(fee)), { id = "rebalance.ins", y = 120, ticks = 240, style = INS })
+    end
+  end
+end)
+function R.insurance_pick(bag, kept, n, price)
+  local skip, t = {}, {}
+  for _, h in ipairs(kept) do skip[h] = (skip[h] or 0) + 1 end
+  for _, h in ipairs(bag) do
+    if skip[h] and skip[h] > 0 then skip[h] = skip[h] - 1
+    elseif bit.band(h, 0x20) == 0 then t[#t + 1] = h end
+  end
+  table.sort(t, function(a, b)
+    if price(a) ~= price(b) then return price(a) > price(b) end
+    return bit.band(a, 0xf) > bit.band(b, 0xf)              -- the same item: the better copy
+  end)
+  local out = {}
+  for i = 1, math.min(n, #t) do out[i] = t[i] end
+  return out
+end
+D.on_leave(function(e)
+  local ins = insured
+  insured = nil
+  if not ins or e.kind ~= 1 or e.keep_all then return end
+  local function price(h) local r = game.items.get(bit.rshift(h, 6)) return r and r.price or 0 end
+  local more = R.insurance_pick(e.bag, e.kept, R.INSURANCE_KEEP, price)
+  local names = {}
+  for _, h in ipairs(more) do if D.keep(h) then names[#names + 1] = game.items.name(h) or "?" end end
+  R.last_insurance = { kept = more }
+  mod.log("[insurance] kept after a defeat: " .. table.concat(names, ", "))
+  if #names > 0 then ui.toast("Insurance brought home: " .. table.concat(names, ", "), { id = "rebalance.ins", y = 120, ticks = 420, style = INS }) end
 end)
 
 -- 4.3: the boss's HP on boss floors, a bar at the top middle of the screen (retail's own plate only shows the last

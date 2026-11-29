@@ -192,6 +192,15 @@ description = "Each morning the game is saved to File 100 (only if that file is 
 preset_classic = false
 preset_vanilla = false
 
+# 4.5 Dungeon insurance (changes the simulation)
+[config.insurance]
+type = "bool"
+default = false
+label = "Dungeon Insurance"
+description = "A fee on the way into a dungeon; after a defeat your 3 most valuable other items come home too"
+preset_classic = false
+preset_vanilla = false
+
 # 4.6 Bosses drop more (changes the simulation)
 [config.boss_drops]
 type = "bool"

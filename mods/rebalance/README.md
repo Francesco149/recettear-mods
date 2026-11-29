@@ -67,7 +67,8 @@ voices. Nothing in the mod shows you the accepted price before you make an offer
 | Rebalanced: fusion choice (2.6) | done (next version) |
 | Options: debt size (3.1), shorter expeditions (4.11) | done (next version) |
 | Options: Tear's extension (3.2), completion odds (4.10, enemy drops), bosses drop more (4.6) | done (next version) |
-| Dungeon features from the HD Edition | not started |
+| Dungeon features: insurance (4.5), quick heal (4.9), bosses drop more (4.6) | done (next version) |
+| Dungeon features: boss retry (4.4) | not started |
 
 Each step is published here as it lands, with the rows it adds.
 
@@ -153,6 +154,8 @@ Each step is published here as it lands, with the rows it adds.
 - **Completion Odds** (option, ×2 / ×3): an enemy's own drops that you have never found (not in the book, not in the
   bag) come two or three times as often. Items you already have keep their odds.
 - **Bosses Drop More** (option): every boss also drops one more of its own items.
+- **Dungeon Insurance** (option): a fee on the way into a dungeon (500 to 25,000 pix by dungeon). After a defeat you
+  pick your items as usual, then your three most valuable other bag items come home too.
 - **Quick Heal** (option): in a dungeon, Button 4 eats the food in your bag that best fits the HP you are missing.
 - **Short Expeditions** (option): a dungeon run costs 1 period of the day instead of 2. The map's own box still says
   2; the trip line at the top of the map says the real cost.
