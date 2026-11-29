@@ -201,6 +201,15 @@ description = "Every boss you defeat also drops one of its own items"
 preset_classic = false
 preset_vanilla = false
 
+# 4.9 Quick heal (changes the simulation: you use an item)
+[config.quick_heal]
+type = "bool"
+default = false
+label = "Quick Heal"
+description = "In a dungeon, Button 4 eats the food in your bag that best fits the HP you are missing"
+preset_classic = false
+preset_vanilla = false
+
 # 4.10 Kinder completion (changes the simulation)
 [config.completion]
 type = "string"

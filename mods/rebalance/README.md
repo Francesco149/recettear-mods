@@ -153,6 +153,7 @@ Each step is published here as it lands, with the rows it adds.
 - **Completion Odds** (option, ×2 / ×3): an enemy's own drops that you have never found (not in the book, not in the
   bag) come two or three times as often. Items you already have keep their odds.
 - **Bosses Drop More** (option): every boss also drops one more of its own items.
+- **Quick Heal** (option): in a dungeon, Button 4 eats the food in your bag that best fits the HP you are missing.
 - **Short Expeditions** (option): a dungeon run costs 1 period of the day instead of 2. The map's own box still says
   2; the trip line at the top of the map says the real cost.
 

@@ -9,7 +9,7 @@ if not (ui and ui.toast and cfg.page and game.customers and game.customers.limit
         and game.save and game.save.on_picker and game.items.on_window and game.news.text
         and game.customers.on_combo_break and game.orders.late_pickups and game.dungeon.drops and game.party.set_alpha
         and game.camera.project and game.text and game.events and game.customers.on_equip and game.debt and game.debt.scale and game.debt.on_short
-        and game.time.short_trips and game.inventory.discard_at_home and game.shop.fix_window_table and game.save.write and game.guild.fusion_plan and game.dungeon.on_drop and game.dungeon.on_drop_done) then
+        and game.time.short_trips and game.inventory.discard_at_home and game.shop.fix_window_table and game.save.write and game.guild.fusion_plan and game.dungeon.on_drop and game.dungeon.on_drop_done and game.dungeon.use_item) then
   mod.log("needs loader API 1.17") return
 end
 local bit = bit or require("bit")
@@ -856,6 +856,43 @@ D.on_drop_done(function(e)
   if id and id > 0 and D.spawn_drop(e.x, e.y + 0.5, e.z, id, false) then
     mod.log(("[boss] extra drop: %s (rarity %d)"):format(tostring(game.items.name(game.items.make(id, 0))), rarity))
     R.last_boss_drop = { id = id, rarity = rarity }
+  end
+end)
+
+-- 4.9 Quick heal: Button 4 on a dungeon floor eats the bag's food that best fits the HP you are missing (the smallest
+-- heal that covers it, else the biggest), as the pause menu's Use would — only when the menu's Use would be allowed.
+-- Button 4 is not read on a dungeon floor by the game (only the shop's camera uses it).
+function R.heal_pick(bag, missing, heals)
+  local best, best_hp, big, big_hp
+  for _, h in ipairs(bag) do
+    local hp = heals(h)
+    if hp > 0 then
+      if hp >= missing and (not best or hp < best_hp) then best, best_hp = h, hp end
+      if not big or hp > big_hp then big, big_hp = h, hp end
+    end
+  end
+  return best or big
+end
+local HEAL = tk(14, 0xffffff, 0xd8ffd0, 0x0c1c06)
+mod.on_tick(function()
+  if not cfg.get("quick_heal") or not D.here() then return end
+  if bit.band(mod.mem.read_u16(0x73dddd4) or 0, 0x80) == 0 then return end
+  local st = D.heal_state()
+  if not st.can then return end
+  local missing = st.max_hp - st.hp
+  if missing < 1 then ui.toast("HP is full", { id = "rebalance.heal", y = 120, ticks = 90, style = HEAL }) return end
+  local bag = {}
+  for i = 0, (mod.mem.read_i32(0x5c5a98) or 0) - 1 do
+    local h = mod.mem.read_i32(0x438b5ec + 4 * i)
+    if not h or h == -1 then break end
+    bag[#bag + 1] = h
+  end
+  local h = R.heal_pick(bag, missing, function(x) if not D.is_food(x) then return 0 end return (select(1, D.heals(x))) end)
+  if not h then ui.toast("No food in the bag", { id = "rebalance.heal", y = 120, ticks = 120, style = HEAL }) return end
+  local dhp = D.use_item(h)
+  if dhp then
+    R.last_heal = { handle = h, hp = dhp }
+    mod.log(("[heal] %s: HP +%d"):format(tostring(game.items.name(h)), dhp))
   end
 end)
 
