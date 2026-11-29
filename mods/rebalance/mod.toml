@@ -192,6 +192,26 @@ description = "Each morning the game is saved to File 100 (only if that file is 
 preset_classic = false
 preset_vanilla = false
 
+# 4.6 Bosses drop more (changes the simulation)
+[config.boss_drops]
+type = "bool"
+default = false
+label = "Bosses Drop More"
+description = "Every boss you defeat also drops one of its own items"
+preset_classic = false
+preset_vanilla = false
+
+# 4.10 Kinder completion (changes the simulation)
+[config.completion]
+type = "string"
+values = ["x1", "x2", "x3"]
+labels = ["Normal", "x2 Unfound", "x3 Unfound"]
+default = "x1"
+label = "Completion Odds"
+description = "Enemy drops you have never found come twice or three times as often"
+preset_classic = "x1"
+preset_vanilla = "x1"
+
 # 4.11 Shorter expeditions (changes the simulation)
 [config.short_trips]
 type = "bool"

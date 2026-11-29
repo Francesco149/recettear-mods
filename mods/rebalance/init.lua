@@ -9,7 +9,7 @@ if not (ui and ui.toast and cfg.page and game.customers and game.customers.limit
         and game.save and game.save.on_picker and game.items.on_window and game.news.text
         and game.customers.on_combo_break and game.orders.late_pickups and game.dungeon.drops and game.party.set_alpha
         and game.camera.project and game.text and game.events and game.customers.on_equip and game.debt and game.debt.scale and game.debt.on_short
-        and game.time.short_trips and game.inventory.discard_at_home and game.shop.fix_window_table and game.save.write and game.guild.fusion_plan) then
+        and game.time.short_trips and game.inventory.discard_at_home and game.shop.fix_window_table and game.save.write and game.guild.fusion_plan and game.dungeon.on_drop and game.dungeon.on_drop_done) then
   mod.log("needs loader API 1.17") return
 end
 local bit = bit or require("bit")
@@ -812,6 +812,52 @@ function R.drop_labels()             -- {text, new, reach, x, y} for the drops i
   end
   return out
 end
+
+-- 4.10 Kinder completion: an enemy's own drops that you have never found (not in the book, not in the bag) come ×2
+-- or ×3 as often.  Retail rolls one number against five chances (two fixed lists, the enemy's normal / rare / rarer
+-- item, nothing); the chances of its unfound items are multiplied for that roll, taken from "nothing" (all five
+-- together never pass 100 %).  Items you have already found keep their odds: no money engine.
+R.ODDS = { x1 = 1, x2 = 2, x3 = 3 }
+function R.drop_weights(e, mult, new)
+  if mult <= 1 then return nil end
+  local w, changed = {}, false
+  for k = 0, 4 do w[k] = e.weights[k] end
+  for r = 0, 2 do
+    local id = e.items[r]
+    if id and id > 0 and new(id) and w[2 + r] > 0 then w[2 + r] = w[2 + r] * mult; changed = true end
+  end
+  if not changed then return nil end
+  local sum = w[0] + w[1] + w[2] + w[3] + w[4]
+  if sum > 1 then                         -- the multiplied ones give way so the five fit in 100 %
+    local fixed, grown = 0, 0
+    for k = 0, 4 do if w[k] ~= e.weights[k] then grown = grown + w[k] else fixed = fixed + w[k] end end
+    local f = math.max(0, (1 - fixed) / grown)
+    for k = 0, 4 do if w[k] ~= e.weights[k] then w[k] = w[k] * f end end
+  end
+  return w
+end
+D.on_drop(function(e)
+  local mult = R.ODDS[cfg.get("completion")] or 1
+  if mult <= 1 then return nil end
+  local w = R.drop_weights(e, mult, is_new)
+  if w then R.last_drop = { type = e.type, before = e.weights, after = w } end
+  return w
+end)
+
+-- 4.6 Bosses drop more: a boss's kill also drops one of its own items, always (retail: at most one, and on a boss
+-- floor a 45 % chance: 30 normal / 10 rare / 5 rarer — the extra one is picked with the same proportions, from the
+-- game's own random numbers, so a replay stays a replay).
+D.on_drop_done(function(e)
+  if not cfg.get("boss_drops") or not e.boss then return end
+  local r = D.rand() % 45
+  local rarity = r < 30 and 0 or r < 40 and 1 or 2
+  local id = e.items[rarity]
+  if not id or id <= 0 then id = e.items[0] end
+  if id and id > 0 and D.spawn_drop(e.x, e.y + 0.5, e.z, id, false) then
+    mod.log(("[boss] extra drop: %s (rarity %d)"):format(tostring(game.items.name(game.items.make(id, 0))), rarity))
+    R.last_boss_drop = { id = id, rarity = rarity }
+  end
+end)
 
 -- 4.3: the boss's HP on boss floors, a bar at the top middle of the screen (retail's own plate only shows the last
 -- enemy hit, for 3 seconds).  Bar pieces from retail's ene_hp2.tga; one bar per boss alive (pairs, the golem's hands).
