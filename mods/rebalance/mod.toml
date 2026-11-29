@@ -2,12 +2,12 @@
 id = "rebalance"
 name = "Rebalance + QoL"
 version = "0.3.0"
-description = "Explains the rules the game hides and removes friction that isn't a decision; balance options are off unless you pick them. In development: customer ledger with faces and deal history, deal result line, over-budget hint, trip times and market news on the map, order tracker, gear stats in the item box, an honest selling lesson, drop labels and a boss health bar; in Rebalanced also: saying no keeps your combo, missed orders are picked up late, seen scenes fast-forward from loop 2, Recette and Tear fade out of the way in dungeons. Every change is a row on its own Options page. Saves stay vanilla."
+description = "Explains the rules the game hides and removes friction that isn't a decision; balance options are off unless you pick them. In development: customer ledger with faces and deal history, deal result line, over-budget hint, trip times and market news on the map, order tracker, gear stats in the item box, an honest selling lesson, drop labels and a boss health bar; in Rebalanced also: saying no keeps your combo, missed orders are picked up late, seen scenes fast-forward from loop 2, Recette and Tear fade out of the way in dungeons, adventurers stop buying downgrades, discard at home, a morning autosave; a window table fix; options for the debt size and shorter expeditions. Every change is a row on its own Options page. Saves stay vanilla."
 authors = ["openrecet"]
 target_games = ["recettear_steam_en_1108"]
 
 [loader]
-api = "1.16"
+api = "1.17"
 
 # Presets (docs/mods/rebalance.md): Classic+ = information and fixes only, no simulation number changes;
 # Rebalanced = Classic+ and the friction fixes (2.1 combo, 2.2 late orders, ...).
@@ -123,6 +123,70 @@ type = "bool"
 default = true
 label = "Late Order Pickups"
 description = "A missed order's customer comes back late to pick it up (no reputation for it), instead of only scolding you"
+preset_classic = false
+preset_vanilla = false
+
+# 2.3 Adventurers don't buy downgrades (changes the simulation)
+[config.gear_upgrades]
+type = "bool"
+default = true
+label = "No Downgrades"
+description = "Adventurers pass over gear worse than what they wear, and never swap their gear for worse"
+preset_classic = false
+preset_vanilla = false
+
+# 2.7 Discard at home (changes the simulation: you choose to lose an item)
+[config.discard]
+type = "bool"
+default = true
+label = "Discard at Home"
+description = "The pause menu's Items page offers Throw Away in the shop too, not only in dungeons"
+preset_classic = false
+preset_vanilla = false
+
+# 2.8 Window table fix (a game bug)
+[config.window_table]
+type = "bool"
+default = true
+label = "Window Table Fix"
+description = "After the second expansion the window table holds 4 items, not 3: it moves one step left"
+preset_vanilla = false
+
+# 3.1 Debt size (new games; a game keeps the size it started with)
+[config.debt]
+type = "string"
+values = ["relaxed", "standard", "steep"]
+labels = ["Relaxed 75%", "Standard", "Steep 150%"]
+default = "standard"
+label = "Debt Size"
+description = "Every payment of a NEW game at 75%, 100% or 150%. A game keeps the size it started with"
+preset_classic = "standard"
+preset_vanilla = "standard"
+
+# 3.2 Tear's extension (a balance option)
+[config.extension]
+type = "bool"
+default = false
+label = "Tear's Extension"
+description = "Once a loop, a payment short by up to 25% is carried to next week with 25% on top (not the last one)"
+preset_classic = false
+preset_vanilla = false
+
+# 4.8 Autosave (File 100, each morning)
+[config.autosave]
+type = "bool"
+default = true
+label = "Autosave"
+description = "Each morning the game is saved to File 100 (only if that file is empty or an autosave)"
+preset_classic = false
+preset_vanilla = false
+
+# 4.11 Shorter expeditions (changes the simulation)
+[config.short_trips]
+type = "bool"
+default = false
+label = "Short Expeditions"
+description = "A dungeon run costs 1 period of the day instead of 2"
 preset_classic = false
 preset_vanilla = false
 

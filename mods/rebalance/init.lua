@@ -2,13 +2,15 @@
 -- needs from the engine is loader API (mod.config pages + presets, mod.store, pause-menu pages, mod.game.*).
 -- Built so far: 1.1 customer ledger, 1.2 deal history, 1.3 deal result line, 1.5 over-budget hint, 1.6 buying /
 -- selling banner, 1.7 time cost on the town map, 1.8 order reminders, 1.9 news away from the shop, 1.10 stats in the
--- item box, 4.12 save protection.
+-- item box, 4.12 save protection; 1.4 honest tutorial, 2.1 combo, 2.2 late pickups, 3.3 scene skip, 4.1–4.3 dungeon
+-- rows (S17); 2.3 no downgrades, 2.7 discard, 2.8 window table, 3.1 debt size, 4.8 autosave, 4.11 short trips (S18).
 local ui, cfg, game, store = mod.ui.native, mod.config, mod.game, mod.store
 if not (ui and ui.toast and cfg.page and game.customers and game.customers.limit and game.orders and game.time
         and game.save and game.save.on_picker and game.items.on_window and game.news.text
         and game.customers.on_combo_break and game.orders.late_pickups and game.dungeon.drops and game.party.set_alpha
-        and game.camera.project and game.text and game.events) then
-  mod.log("needs loader API 1.16") return
+        and game.camera.project and game.text and game.events and game.customers.on_equip and game.debt and game.debt.scale and game.debt.on_short
+        and game.time.short_trips and game.inventory.discard_at_home and game.shop.fix_window_table and game.save.write) then
+  mod.log("needs loader API 1.17") return
 end
 local bit = bit or require("bit")
 local R = { cfg = cfg, store = store }
@@ -245,10 +247,11 @@ function R.trip_line()
   local d = game.time.cursor()
   if not d or d == game.time.HOME or game.time.dest(d) == 0 then return nil end   -- the box is right about the walk home
   local c = game.time.cost(d)
-  if c.dungeon == 3 then
-    return "A dungeon run from here takes 3 periods" .. ends_day(3) .. ". 2 for the run, 1 for the stop you made"
+  if c.dungeon and game.time.owed() then
+    local run = c.dungeon - 1
+    return ("A dungeon run from here takes %d periods"):format(c.dungeon) .. ends_day(c.dungeon) .. (". %d for the run, 1 for the stop you made"):format(run)
   elseif c.dungeon then
-    return "A dungeon run takes 2 periods" .. ends_day(2) .. ". A stop on the way back takes 1 more"
+    return ("A dungeon run takes %d period%s"):format(c.dungeon, c.dungeon == 1 and "" or "s") .. ends_day(c.dungeon) .. ". A stop on the way back takes 1 more"
   elseif c.later == 1 then
     return "Free to enter. The walk home will then take 1 period" .. ends_day(1)
   end
@@ -533,6 +536,162 @@ end)
 local function late_sync() game.orders.late_pickups(cfg.get("late_orders")) end
 late_sync()
 
+-- ── 2.3 Adventurers don't buy downgrades ──
+-- Retail lets an adventurer take any shelf item they like and can afford, and wears it when ONE stat beats the old
+-- piece and the total is at least two thirds of it (sum × 1.5 > old sum): a Worn Sword can replace a better sword.
+-- With this on, "better" = a higher total (ATK + DEF + MAG + MDEF, the +N included) than what they wear in that slot:
+-- they pass over shelf gear that is not, and keep their old piece if they pay for one anyway (a request, an order).
+local CU = game.customers
+local function total(h) local t = CU.stats4(h) return t[1] + t[2] + t[3] + t[4] end
+-- the worn slot an item would go in (same family, wearable), its kept piece; nil = it fits none of their gear
+function R.gear_slot(adv, h)
+  local g = CU.gear(adv)
+  if not g then return nil end
+  for k = 0, 4 do
+    local live = g.slots[k + 1]
+    if live >= 0 and CU.can_wear(adv, k, h) and CU.same_family(live, h) then return k, g.keep[k + 1] end
+  end
+  return nil
+end
+function R.is_downgrade(adv, h)       -- true = they wear something at least as good in that slot
+  local k, old = R.gear_slot(adv, h)
+  return k ~= nil and total(h) <= total(old)
+end
+CU.on_want(function(e)
+  if not cfg.get("gear_upgrades") or not e.adventurer or not e.handle or e.handle < 0 then return nil end
+  if R.is_downgrade(e.adventurer, e.handle) then
+    mod.log(("[gear] adventurer %d passes over %s (%d ≤ worn)"):format(e.adventurer, tostring(game.items.name(e.handle)), total(e.handle)))
+    return false
+  end
+end)
+function R.equip_answer(e)            -- on_equip's answer: nil = retail, false = not worn, k = worn in slot k
+  local h, g = e.handle, e.gear
+  if e.hint and g.slots[e.hint + 1] < 0 then return e.hint end          -- an empty slot: anything is better
+  local k, old = R.gear_slot(e.adventurer, h)
+  if k == nil and e.hint then k, old = e.hint, g.keep[e.hint + 1] end
+  local ans = (k ~= nil and total(h) > total(old)) and k or false
+  return ans
+end
+CU.on_equip(function(e)
+  if not cfg.get("gear_upgrades") then return nil end
+  local ans = R.equip_answer(e)
+  mod.log(("[gear] adventurer %d paid for %s: %s (retail: %s)"):format(e.adventurer, tostring(game.items.name(e.handle)),
+          ans and ("worn in slot " .. ans) or "kept their own", tostring(e.retail)))
+  return ans
+end)
+R.gear_total = total
+
+-- ── 3.1 Debt size: Relaxed 75 % / Standard / Steep 150 % of every payment, fixed for a game when it starts ──
+-- The row is what NEW games start with; a game keeps the size it began with (kept with its mod data), and a save
+-- from before the mod (or from a game started with the row on Standard) stays Standard.
+R.DEBT = { relaxed = 0.75, standard = 1, steep = 1.5 }
+local NEW_RUN = { new = true, ng_plus = true, survival = true }
+function R.debt_size()
+  local d = store.get("debt")              -- (the day summary runs with the scene id at 0: store.active() is false there)
+  if d ~= nil then return d end
+  if not store.active() then return cfg.get("debt") end
+  do
+    local run = game.save.run()
+    if not run then return "standard" end
+    d = NEW_RUN[run.start] and cfg.get("debt") or "standard"     -- a game started before the mod: Standard
+    store.set("debt", d)
+    if d ~= "standard" then mod.log("[debt] this game's payments: " .. d) end
+  end
+  return d
+end
+-- the scale is native (the day summary that fixes the night's amount runs where Lua doesn't): set it whenever this
+-- game's size is known to have changed
+local DEBT_FRAC = { relaxed = { 3, 4 }, standard = { 1, 1 }, steep = { 3, 2 } }
+local debt_now, carry_now
+function R.debt_sync()
+  local d = R.debt_size()
+  if d ~= debt_now then
+    local f = DEBT_FRAC[d] or DEBT_FRAC.standard
+    if game.debt.scale(f[1], f[2]) then debt_now = d end
+  end
+  local c = store.get("carry") or 0
+  if c ~= carry_now and game.debt.add(c) then carry_now = c end
+end
+
+-- ── 3.2 Tear's extension: once a loop, a short payment night (weeks 1–4) with 75 % of it in hand is forgiven ──
+-- The countdown still takes everything you have; Tear adds the rest + 25 % to next week's payment.  The final payment
+-- has none.  Kept with the save: the carried amount and the loop it was used in.
+R.EXT_MIN, R.EXT_FEE = 0.75, 1.25
+local EXT = tk(15, 0xffffff, 0xffc0d8, 0x2a0018)
+game.debt.on_short(function(e)
+  if not cfg.get("extension") or e.mode == 3 then return nil end
+  local loop = game.events.loop() or 0
+  if store.get("ext_loop") == loop then mod.log("[debt] short: the extension was used this loop") return nil end
+  if (e.gold_before or 0) < e.due * R.EXT_MIN then mod.log(("[debt] short: %d in hand, under 75%% of %d"):format(e.gold_before or 0, e.due)) return nil end
+  local carry = math.ceil((e.due - (e.paid or 0)) * R.EXT_FEE)
+  store.set("carry", carry); store.set("ext_loop", loop); store.set("carry_day", e.day)
+  R.debt_sync()
+  mod.log(("[debt] extension: %d of %d paid, %d added to next week"):format(e.paid or 0, e.due, carry))
+  ui.toast(("Tear covers you this once: %s pix more next week"):format(commas(carry)), { id = "rebalance.ext", y = 120, ticks = 600, style = EXT })
+  return true
+end)
+function R.carry_tick()                 -- the carried amount is paid with the next full payment
+  local c = store.get("carry") or 0
+  if c > 0 then
+    local due, paid = game.debt.due() or 0, game.debt.paid() or 0
+    local new_loop = store.get("ext_loop") ~= (game.events.loop() or 0)        -- a game over started the loop again
+    if new_loop or (due > 0 and paid >= due and game.calendar.day() ~= store.get("carry_day")) then
+      store.set("carry", 0); store.set("carry_day", nil)
+      mod.log("[debt] the extension is paid off")
+    end
+  end
+  R.debt_sync()
+end
+mod.on_frame(function() if mod.frame() % 30 == 0 then R.carry_tick() end end)
+store.on_load(function() R.debt_sync() end)
+
+-- ── 2.7 Discard at home: retail's own Throw Away (dungeon floors only) offered in the shop's pause Items page too ──
+local function discard_sync() game.inventory.discard_at_home(cfg.get("discard")) end
+discard_sync()
+
+-- ── 2.8 Window table fix: after the second expansion the window table's fourth place can't be reached (game bug) ──
+local function window_sync() game.shop.fix_window_table(cfg.get("window_table")) end
+window_sync()
+
+-- ── 4.8 Autosave: each morning, the game is saved to File 100 (its own file: never over a save of yours) ──
+-- On the day's first free moment in the shop (after the morning's scenes), retail's own save writes this game into
+-- File 100 if that file is empty or holds an autosave; a file you saved there yourself is left alone (and the row says
+-- so once).  Load it from the title's Load like any file.  Continue still starts from your own last file.
+R.AUTOSAVE_SLOT = 99
+local autosaved_day, autosave_warned = nil, false
+local AUTO = tk(14, 0xffffff, 0xc9d4ff, 0x14151c)
+function R.autosave_ok(slot)
+  slot = slot or R.AUTOSAVE_SLOT
+  local occupied = (game.save.bank(slot) or {}).occupied
+  return not occupied or game.save.tag(slot) == "autosave"
+end
+function R.autosave_tick()
+  if not cfg.get("autosave") or not store.active() then return end
+  if not (game.scene.id() == 1 and game.scene.free_roam()) or game.customers.active() or game.scene.dialog() then return end
+  if game.dungeon.here() or game.time.on_map() then return end
+  local day = game.calendar.day()
+  if not day or day == autosaved_day then return end
+  autosaved_day = day
+  if not R.autosave_ok() then
+    if not autosave_warned then
+      autosave_warned = true
+      ui.toast("Autosave off: File 100 holds a save of yours", { id = "rebalance.autosave", y = 160, ticks = 300, style = AUTO })
+    end
+    return
+  end
+  if game.save.write(R.AUTOSAVE_SLOT, { tag = "autosave" }) then
+    mod.log(("[autosave] day %d → File %03d"):format(day + 1, R.AUTOSAVE_SLOT + 1))
+    ui.toast(("Autosaved to File %03d"):format(R.AUTOSAVE_SLOT + 1), { id = "rebalance.autosave", y = 160, ticks = 180, style = AUTO })
+  end
+end
+function R.autosave_forget() autosaved_day = nil end   -- tests: as if the day had just begun
+mod.on_frame(function() if mod.frame() % 20 == 0 then R.autosave_tick() end end)
+store.on_load(function(reason) autosaved_day = (reason == "load") and game.calendar.day() or nil end)   -- not straight after a load
+
+-- ── 4.11 Shorter expeditions: a dungeon run costs 1 period instead of 2 ──
+local function trips_sync() game.time.short_trips(cfg.get("short_trips")) end
+trips_sync()
+
 -- ── Dungeons: 4.1 companions out of the way, 4.2 drop labels, 4.3 boss bar (display only) ──
 local D, P, CAM, mem = game.dungeon, game.party, game.camera, mod.mem
 local ACT_BASE, ACT_STRIDE = 0x76b970, 0xba4
@@ -787,5 +946,8 @@ end)
 cfg.on_change(function(key)
   if key == "ledger" or key == "order_tracker" then ledger_sync() end
   if key == "late_orders" then late_sync() end
+  if key == "short_trips" then trips_sync() end
+  if key == "discard" then discard_sync() end
+  if key == "window_table" then window_sync() end
   if key == "honest_tutorial" then tuto_apply() end
 end)

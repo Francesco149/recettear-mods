@@ -63,8 +63,10 @@ voices. Nothing in the mod shows you the accepted price before you make an offer
 | Classic+ : over-budget hint, news away from the shop, stats in the item box | done (next version) |
 | Classic+ : honest tutorial lines, drop labels, boss health bar | done (next version) |
 | Rebalanced: combo, late orders, scene skipping, companions | done (next version) |
-| Rebalanced: adventurers' gear (2.3), fusion choice, discard, window shelf fix | not started |
-| Options: debt, extension, completion odds, expeditions | not started |
+| Rebalanced: adventurers' gear (2.3), discard (2.7), window table fix (2.8), autosave (4.8) | done (next version) |
+| Rebalanced: fusion choice (2.6) | not started |
+| Options: debt size (3.1), shorter expeditions (4.11) | done (next version) |
+| Options: extension, completion odds | not started |
 | Dungeon features from the HD Edition | not started |
 
 Each step is published here as it lands, with the rows it adds.
@@ -131,7 +133,22 @@ Each step is published here as it lands, with the rows it adds.
 - **Boss Health Bar**: on boss floors, a long bar at the bottom of the screen with each boss's level and HP, kept
   up the whole fight (the game's own plate shows only the last enemy you hit, for three seconds).
 
+- **No Downgrades** (Rebalanced): adventurers pass over shelf gear that is not better than what they wear in that
+  slot, and keep their own piece if they pay for a worse one anyway (a request, an order). "Better" = a higher total of
+  ATK, DEF, MAG and MDEF, the +N included. In the unmodded game one higher stat is enough: a sword with +1 ATK and
+  7 less DEF replaces the old one.
+- **Discard at Home** (Rebalanced): the pause menu's Items page offers the game's own "Throw Away" in the shop too, not
+  only in dungeons.
+- **Window Table Fix**: after the second expansion the window table's fourth place can't be reached (the table along
+  the right wall boxes it in), so it holds 3 items. The window table moves one step left; your items stay on it.
+- **Debt Size** (option, for new games): every payment at 75 %, 100 % or 150 %. A game keeps the size it started with;
+  games started before the mod are Standard.
+- **Autosave** (Rebalanced): each morning the game is saved to File 100, if that file is empty or holds an earlier
+  autosave. Continue still starts from your own file; load the autosave from Load.
+- **Short Expeditions** (option): a dungeon run costs 1 period of the day instead of 2. The map's own box still says
+  2; the trip line at the top of the map says the real cost.
+
 One thing we learned while measuring: the combo counts deals accepted on your **first offer**, whatever the price
 (it is not only for "Just" prices). Any customer who haggles back or leaves without a deal ends it.
 
-Nothing in 0.2.0 changes the simulation. In the next version, Saying No Keeps Combo and Late Order Pickups do: they are on in Rebalanced and off in Classic+.
+Nothing in 0.2.0 changes the simulation. In the next version, Saying No Keeps Combo, Late Order Pickups, No Downgrades, Discard at Home and Short Expeditions do: on in Rebalanced (Short Expeditions is off everywhere unless you pick it), off in Classic+. Debt Size changes the payments of games started with it.
