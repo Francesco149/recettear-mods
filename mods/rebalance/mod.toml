@@ -10,7 +10,7 @@ target_games = ["recettear_steam_en_1108"]
 api = "1.16"
 
 # Presets (docs/mods/rebalance.md): Classic+ = information and fixes only, no simulation number changes;
-# Rebalanced = Classic+ and the friction fixes.  The rows built so far are information only, so the two agree.
+# Rebalanced = Classic+ and the friction fixes (2.1 combo, 2.2 late orders, ...).
 [presets]
 rebalanced = "Rebalanced"
 classic = "Classic+"
@@ -106,4 +106,66 @@ type = "bool"
 default = true
 label = "Buy / Sell Banner"
 description = "Says who is paying while you set a price"
+preset_vanilla = false
+
+# 2.1 Saying no keeps the combo (Rebalanced)
+[config.combo_keep]
+type = "bool"
+default = true
+label = "Saying No Keeps Combo"
+description = "Turning down a seller, a request you can't fill or an order you don't have no longer ends the Just Combo"
+preset_classic = false
+preset_vanilla = false
+
+# 2.2 Orders are not silently lost (Rebalanced)
+[config.late_orders]
+type = "bool"
+default = true
+label = "Late Order Pickups"
+description = "A missed order's customer comes back late to pick it up (no reputation for it), instead of only scolding you"
+preset_classic = false
+preset_vanilla = false
+
+# 4.1 Recette and Tear out of the way in dungeons (display only)
+[config.companions]
+type = "string"
+values = ["shown", "faded", "hidden"]
+labels = ["Shown", "Faded", "Hidden"]
+default = "faded"
+label = "Recette and Tear"
+description = "In dungeons: fade them while they stand over the adventurer or an enemy, or hide them"
+preset_classic = "shown"
+preset_vanilla = "shown"
+
+# 4.2 Drop labels
+[config.drop_labels]
+type = "bool"
+default = true
+label = "Drop Labels"
+description = "Names over items lying near the adventurer; New! on items not in your book yet"
+preset_vanilla = false
+
+# 4.3 Boss health bar
+[config.boss_bar]
+type = "bool"
+default = true
+label = "Boss Health Bar"
+description = "On boss floors, the boss's HP stays on screen"
+preset_vanilla = false
+
+# 1.4 Honest tutorial (text only)
+[config.honest_tutorial]
+type = "bool"
+default = true
+label = "Honest Tutorial"
+description = "Tear's selling lesson says what the game rewards; a tip the first time you see a Just price, a combo or a boom"
+preset_vanilla = false
+
+# 3.3 Skip what you have seen (Rebalanced)
+[config.skip_seen]
+type = "bool"
+default = true
+label = "Skip Seen Scenes"
+description = "From the second loop, scenes you have watched fast-forward by themselves (hold Button 4 to watch)"
+preset_classic = false
 preset_vanilla = false

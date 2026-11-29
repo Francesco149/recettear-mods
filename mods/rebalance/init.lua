@@ -5,9 +5,12 @@
 -- item box, 4.12 save protection.
 local ui, cfg, game, store = mod.ui.native, mod.config, mod.game, mod.store
 if not (ui and ui.toast and cfg.page and game.customers and game.customers.limit and game.orders and game.time
-        and game.save and game.save.on_picker and game.items.on_window and game.news.text) then
-  mod.log("needs loader API 1.15") return
+        and game.save and game.save.on_picker and game.items.on_window and game.news.text
+        and game.customers.on_combo_break and game.orders.late_pickups and game.dungeon.drops and game.party.set_alpha
+        and game.camera.project and game.text and game.events) then
+  mod.log("needs loader API 1.16") return
 end
+local bit = bit or require("bit")
 local R = { cfg = cfg, store = store }
 _G.rebalance = R
 
@@ -47,10 +50,15 @@ end
 local PORTRAIT_KEEP = 4
 local portraits, portrait_order = {}, {}
 function R.portrait(id)
+  local path = game.customers.portrait and game.customers.portrait(id)
+  if not path then return nil end
+  return R.portrait_path(path)
+end
+function R.portrait_path(path)
+  local id = path
   local p = portraits[id]
   if p ~= nil then return p or nil end
-  local path = game.customers.portrait and game.customers.portrait(id)
-  if not path or not mod.assets.load then portraits[id] = false return nil end
+  if not mod.assets.load then portraits[id] = false return nil end
   local slot, box = mod.assets.load(path, 512, 512)
   if not slot then mod.log("[ledger] no portrait for " .. id .. ": " .. tostring(box)) portraits[id] = false return nil end
   box = box or { 0, 0, 512, 512 }
@@ -160,7 +168,9 @@ function R.deal_parts(e)
   else
     head = { e.outcome == "walk_out" and "No deal" or e.outcome == "over_budget" and "More than they can pay" or "They haggle", DEAL.bad }
     rep()
-    if (e.combo_lost or 0) > 0 then d[#d + 1] = { "Combo x" .. e.combo_lost .. " lost", DEAL.note } end
+    if (e.combo_lost or 0) > 0 then
+      d[#d + 1] = R.keeps_combo(e) and { "Combo x" .. e.combo_lost .. " kept", DEAL.combo } or { "Combo x" .. e.combo_lost .. " lost", DEAL.note }
+    end
     if e.leaving and e.outcome ~= "walk_out" then d[#d + 1] = { "Out of patience", DEAL.note } end
   end
   return head, d
@@ -493,4 +503,248 @@ end
 game.save.on_picker(R.save_pick)
 game.save.on_overwrite(R.overwrite_box)
 
-cfg.on_change(function(key) if key == "ledger" or key == "order_tracker" then ledger_sync() end end)
+-- ── 2.1 Saying no keeps your combo: declining is not a bad deal ──
+-- Kept: turning down a seller (the only way is an offer they walk away from), a request answered "Nothing", an order
+-- pickup without the goods.  Still ended: haggling back, over budget, an overpriced offer, the wrong item, a new
+-- session.  (Refusing to take a new order never ended it in the first place.)
+R.KEEP = { lowball = true, no_stock = true, no_goods = true }
+function R.keeps_combo(e)          -- a deal event (on_deal) whose lost streak the row keeps
+  return cfg.get("combo_keep") and e.kind == 0 and e.outcome == "walk_out" and not e.scripted
+end
+game.customers.on_combo_break(function(e)
+  R.last_break = e
+  if cfg.get("combo_keep") and R.KEEP[e.reason] then
+    mod.log(("[combo] x%d kept (%s)"):format(e.combo, e.reason))
+    return true
+  end
+end)
+
+-- ── 2.2 Late order pickups: the customer comes back late instead of the order being lost ──
+local function late_sync() game.orders.late_pickups(cfg.get("late_orders")) end
+late_sync()
+
+-- ── Dungeons: 4.1 companions out of the way, 4.2 drop labels, 4.3 boss bar (display only) ──
+local D, P, CAM, mem = game.dungeon, game.party, game.camera, mod.mem
+local ACT_BASE, ACT_STRIDE = 0x76b970, 0xba4
+-- 4.1: Recette (party slot 1) and Tear (2) follow the adventurer (0).  Faded = when either one's sprite is over the
+-- adventurer or an enemy on screen, drawn at 30 % (eased); Hidden = never drawn.  The game itself is untouched.
+local FADE_TO, FADE_STEP = 80, 20
+local comp_alpha = { 255, 255 }
+local function screen_of(x, y, z) local sx, sy, front = CAM.project(x, y, z) return front and sx, sy end
+local function overlaps(slot)
+  local p = P.pos(slot)
+  if not p[1] then return false end
+  local cx, cy = screen_of(p[1], p[2] + 1.2, p[3])
+  if not cx then return false end
+  local function near(x, y, z, w, h)
+    local sx, sy = screen_of(x, y + 1.0, z)
+    return sx and math.abs(sx - cx) < (w or 46) and math.abs(sy - cy) < (h or 70)
+  end
+  local l = P.pos(0)
+  if l[1] and near(l[1], l[2], l[3]) then return true end
+  for i = 0, 127 do
+    local b = ACT_BASE + i * ACT_STRIDE
+    local use = mem.read_i32(b + 0x428) or 0
+    if use == 1 and (mem.read_f32(b + 0x42c) or 0) > 0 then
+      if near(mem.read_f32(b + 0x3f0), mem.read_f32(b + 0x3f4), mem.read_f32(b + 0x3f8), 56, 80) then return true end
+    end
+  end
+  return false
+end
+function R.companions_step()          -- once per drawn dungeon frame: the alpha for next frame's sprites
+  local mode = cfg.get("companions")
+  for k = 1, 2 do
+    local want = mode == "hidden" and 0 or (mode == "faded" and overlaps(k)) and FADE_TO or 255
+    local a = comp_alpha[k]
+    if mode == "hidden" or mode == "shown" then a = want
+    elseif a < want then a = math.min(want, a + FADE_STEP) else a = math.max(want, a - FADE_STEP) end
+    comp_alpha[k] = a
+    P.set_alpha(k, a)
+  end
+end
+local comp_live = false
+mod.on_frame(function()               -- out of a dungeon (the shop shares the party slots): as the game draws them
+  if comp_live and not D.here() then
+    comp_live = false
+    comp_alpha = { 255, 255 }
+    P.set_alpha(1, 255); P.set_alpha(2, 255)
+  end
+end)
+
+-- 4.2: names over the items lying near the adventurer.  "New!" = not in the encyclopedia and not in the bag (the
+-- book is only written when the trip ends).
+local LABEL_RANGE = 6.0
+local DROP = tk(12, 0xffffff, 0xd8ecff, 0x101828)
+local DROP_SEL = tk(13, 0xfff6a0, 0xffc040, 0x2a0c00)
+local NEW = tk(11, 0xffe6f0, 0xff5f9a, 0x2a0018)
+local seen_cache, seen_at = {}, 0
+local function is_new(id)
+  local f = mod.lockstep and mod.lockstep.frame and mod.lockstep.frame() or 0
+  if f - seen_at > 120 or f < seen_at then seen_cache, seen_at = {}, f end
+  local v = seen_cache[id]
+  if v == nil then
+    v = not game.encyclopedia.seen(id)
+    if v then for _, h in ipairs(game.inventory.bag() or {}) do if h.id == id then v = false break end end end
+    seen_cache[id] = v
+  end
+  return v
+end
+function R.drop_labels()             -- {text, new, reach, x, y} for the drops in range (tests)
+  local out = {}
+  local l = P.pos(0)
+  if not l[1] then return out end
+  for _, d in ipairs(D.drops()) do
+    if d.state ~= 2 then
+      local dx, dz = d.x - l[1], d.z - l[3]
+      if dx * dx + dz * dz < LABEL_RANGE * LABEL_RANGE then
+        local sx, sy, front = CAM.project(d.x, d.y + 1.3, d.z)
+        if front and sx > -40 and sx < 680 and sy > 0 and sy < 480 then
+          out[#out + 1] = { text = game.items.name(d.handle) or "?", new = not d.unappraised and is_new(d.id), reach = d.reach, x = sx, y = sy }
+        end
+      end
+    end
+  end
+  return out
+end
+
+-- 4.3: the boss's HP on boss floors, a long bar at the bottom of the screen (retail's own plate only shows the last
+-- enemy hit, for 3 seconds).  Bar pieces from retail's ene_hp2.tga; one bar per boss alive (pairs, the golem's hands).
+local BOSS_LV = tk(12, 0xffffff, 0xffd0d0, 0x2a0000)
+function R.boss_rows()
+  if not cfg.get("boss_bar") or not D.boss_floor() then return {} end
+  if (D.hud_slide() or 0) > 0.5 then return {} end         -- the intro slides the HUD away: so does the bar
+  local t = {}
+  for _, b in ipairs(D.bosses()) do
+    if b.ai ~= 8 then t[#t + 1] = b end
+  end
+  return t
+end
+local function boss_draw()
+  local rows = R.boss_rows()
+  local atlas = ui.slot("bmp/ene_hp2.tga")
+  local n = math.min(#rows, 3)
+  for i = 1, n do
+    local b = rows[i]
+    local W, H = 320, 14
+    local x, y = 160, 458 - (n - i) * 22
+    local f = math.max(0, math.min(1, (b.bar or b.hp) / math.max(b.max_hp or 1, 1)))
+    if atlas then
+      ui.quad(atlas, x, y, W, H, 56, 148, 263, 167)
+      ui.quad(atlas, x, y, W * f, H, 56, 84, 56 + 207 * f, 103)
+    else
+      ui.fill(x - 1, y - 1, W + 2, H + 2, 0xff2a0a0a); ui.fill(x, y, W * f, H, 0xffd03030)
+    end
+    local lv = ui.label(("Lv %d"):format((b.level or 0) + 1), BOSS_LV)
+    if lv then ui.draw_label(lv, x - 4 - lv.w / 2, y + H / 2) end
+    ui.text(x + W + 6, y - 3, ("%d/%d"):format(math.ceil(b.hp), math.floor(b.max_hp or 0)), 0xff7f7f7f, 0.7)
+  end
+end
+
+ui.on_draw(function()
+  if not D.here() then return end
+  comp_live = true
+  R.companions_step()
+  if cfg.get("drop_labels") then
+    for _, l in ipairs(R.drop_labels()) do
+      local lab = ui.label(l.text, l.reach and DROP_SEL or DROP)
+      if lab then
+        ui.draw_label(lab, l.x, l.y)
+        if l.new then
+          local nl = ui.label("New!", NEW)
+          if nl then ui.draw_label(nl, l.x, l.y - lab.h / 2 - 6) end
+        end
+      end
+    end
+  end
+  boss_draw()
+end, "dungeon")
+
+-- ── 1.4 Honest tutorial: Tear's selling lesson (tuto1) says what the game rewards ──
+-- The shipped lesson says "stores sell at about 30% over base" and teaches haggling down.  The game pays the
+-- opposite: an offer the customer takes at once gives the most EXP (and a Just Combo), the closer to their own
+-- price the more reputation, and reputation is what grows their wallet.  Same voice, rows of ≤ 26 characters.
+-- {lesson, record, shipped text's start, new text}; the lesson also plays as Tear's Selling Lecture.
+R.TUTO = {
+  { 0, 97,  "A large number of stores",   "Here is a secret: a price<BR>the customer takes at<BR>once is worth the most." },
+  { 0, 98,  "It is not a hard and fast",  "Their first yes earns you<BR>far more experience, and<BR>their trust in us grows." },
+  { 0, 99,  "... Usually.",               "Trust is what fills their<BR>wallets, too." },
+  { 0, 100, "If you can manage to go",    "Every haggle costs you<BR>some of that. So aim near<BR>what they will accept," },
+  { 0, 101, "you do not want to risk",    "and you will rarely need<BR>to haggle at all!" },
+}
+local tuto_done = false
+local function tuto_apply()
+  local on = cfg.get("honest_tutorial")
+  local all = true
+  for _, t in ipairs(R.TUTO) do
+    if on then all = game.text.tuto_set(t[1], t[2], t[4], t[3]) and all else game.text.tuto_set(t[1], t[2], nil) end
+  end
+  tuto_done = all or not on
+end
+mod.on_frame(function()               -- the lesson table loads after the mods start: retry until it is there
+  if not tuto_done and mod.frame() % 60 == 0 then tuto_apply() end
+end)
+
+-- First-time tips: the first Just price, Near pin, Just Combo and boom of this game, explained once on a card with
+-- Tear's face after the customer leaves.  Which ones were shown is kept with the save.
+R.TIPS = {
+  just  = { "Just price! You named almost", "exactly what they had in mind:", "the most reputation and EXP." },
+  near  = { "Near pin: close to their own", "price. A little reputation", "and some extra EXP." },
+  combo = { "Just Combo: first offers taken", "one after another add EXP.", "A haggle or a walk-out ends it." },
+  boom  = { "A boom! Everyone wants one", "kind of item for a few days.", "Stock it and price it high." },
+}
+local tip_queue, tip_now = {}, nil
+local function tip(id)
+  if not cfg.get("honest_tutorial") or not store.active() then return end
+  local seen = store.get("tips") or {}
+  if seen[id] then return end
+  seen[id] = true
+  store.set("tips", seen)
+  tip_queue[#tip_queue + 1] = id
+end
+R.tip = tip
+game.customers.on_deal(function(e)
+  if e.outcome ~= "accept" or e.scripted then return end
+  if e.grade == 1 then tip("just") elseif e.grade == 2 then tip("near") end
+  if (e.combo or 0) >= 2 then tip("combo") end
+end)
+game.orders.on_morning(function()
+  for _, n in ipairs(game.news.active()) do if n.rate == 0 then tip("boom") end end
+end)
+local TIP = tk(13, 0xffffff, 0xffe0a0, 0x2a0c00)
+local TIP_TICKS = 480
+ui.on_draw(function()
+  if not tip_now and #tip_queue > 0 and not game.customers.active() and not game.scene.dialog() then
+    tip_now = { id = table.remove(tip_queue, 1), age = 0 }
+  end
+  if not tip_now then return end
+  tip_now.age = tip_now.age + 1
+  if tip_now.age > TIP_TICKS then tip_now = nil return end
+  local lines = R.TIPS[tip_now.id]
+  local a = math.min(1, tip_now.age / 15, (TIP_TICKS - tip_now.age) / 30)
+  local x, y = 8, 300
+  ui.fill(x, y, 300, 84, bit.bor(bit.lshift(math.floor(0xc0 * a), 24), 0x180c04))
+  ui.fill(x, y, 300, 2, 0xffc89a48); ui.fill(x, y + 82, 300, 2, 0xffc89a48)
+  local face = R.portrait_path and R.portrait_path("bmp/ivent/02tear_00.tga")
+  if face then ui.quad(face.slot, x + 4, y + 4, 76, 76, face.u0, face.v0, face.u0 + face.side, face.v0 + face.side) end
+  for i, l in ipairs(lines) do
+    local lab = ui.label(l, TIP)
+    if lab then ui.draw_label(lab, x + 88 + lab.w / 2, y + 4 + 25 * i - 8) end
+  end
+end)
+
+-- ── 3.3 Skip what you have seen: from the second loop, a scene already watched fast-forwards by itself ──
+-- Retail's own fast-forward (Button 3 held on a seen scene: every command still runs, the scene ends the normal way),
+-- turned on for you.  Holding Button 4 while it plays watches it instead.
+local watch_g, watch_s
+game.events.fast_forward(function(e)
+  if not cfg.get("skip_seen") or not e.seen or (e.loop or 0) < 1 then return false end
+  if bit.band(game.events.held(), 0x80) ~= 0 then watch_g, watch_s = e.group, e.sub end
+  if watch_g == e.group and watch_s == e.sub then return false end
+  return true
+end)
+
+cfg.on_change(function(key)
+  if key == "ledger" or key == "order_tracker" then ledger_sync() end
+  if key == "late_orders" then late_sync() end
+  if key == "honest_tutorial" then tuto_apply() end
+end)
