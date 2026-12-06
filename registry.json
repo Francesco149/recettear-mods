@@ -44,32 +44,32 @@
     {
       "id": "first-person",
       "name": "First Person",
-      "description": "A first-person camera in the shop's own Button-4 cycle (retail → retail low → [Free] → First Person → retail): eyes at Recette's head, mouse look, WASD walking relative to the view, left click = confirm, right click / Tab = menu. Recette's own sprite and shadow are hidden. Hands back to the game camera in cinematics (counter, decorating, day end).",
+      "description": "A first-person camera in the shop's own Button-4 cycle (retail → retail low → [Free] → First Person → retail): eyes at Recette's head, mouse look, WASD walking relative to the view, left click = confirm, right click / Tab = menu; on a pad the right stick looks (R3 levels). Recette's own sprite and shadow are hidden. Hands back to the game camera in cinematics (counter, decorating, day end).",
       "keywords": [],
       "target_games": [
         "recettear_steam_en_1108"
       ],
       "versions": [
         {
-          "version": "0.2.0",
-          "released": "2026-11-27",
-          "notes": "First-person view in the shop (Button 4 cycles to it): eyes at Recette's head, mouse look at the display's refresh rate, WASD, left click = confirm, right click / Tab = menu. Settings: field of view, sensitivity, invert Y.",
+          "version": "0.3.0",
+          "released": "2026-12-06",
+          "notes": "Pad right stick looks around (Stick Speed option), R3 levels the view (loader 0.4.0+). Invert Y covers the stick too.",
           "min_loader": "0.1.0",
           "requires": {},
           "files": [
             {
               "kind": "download",
               "dest": "mods/first-person/init.lua",
-              "url": "https://raw.githubusercontent.com/Francesco149/recettear-mods/first-person-0.2.0/mods/first-person/init.lua",
-              "sha256": "5de3059462c528f363600d286ce049e6ae96ec262065a465e07d344b92622948",
-              "size": 9143
+              "url": "https://raw.githubusercontent.com/Francesco149/recettear-mods/first-person-0.3.0/mods/first-person/init.lua",
+              "sha256": "4087d13bcccb6382e7b767ffd618b3d8d7d2207981e21f1befd0f0788394b3b7",
+              "size": 9799
             },
             {
               "kind": "download",
               "dest": "mods/first-person/mod.toml",
-              "url": "https://raw.githubusercontent.com/Francesco149/recettear-mods/first-person-0.2.0/mods/first-person/mod.toml",
-              "sha256": "b7adde9e335ce86f602498909a1f080bc19e08e3bb6b8596605bcc97a8df4c98",
-              "size": 1201
+              "url": "https://raw.githubusercontent.com/Francesco149/recettear-mods/first-person-0.3.0/mods/first-person/mod.toml",
+              "sha256": "62c1fe18637592dde71f2d9d62e80ddf434e3c5df19218c00a36258dde7c8121",
+              "size": 1366
             }
           ]
         }
@@ -78,32 +78,32 @@
     {
       "id": "free-camera",
       "name": "Free Camera",
-      "description": "An extra camera in the shop's own Button-4 cycle (retail → retail low → Free → retail): turn, zoom and raise the view; walking stays camera-relative like retail's own camera. Hands back to the game camera in cinematics (counter, decorating, day end).",
+      "description": "An extra camera in the shop's own Button-4 cycle (retail → retail low → Free → retail): turn, zoom and raise the view (keys, mouse, or a pad's right stick / triggers); walking stays camera-relative like retail's own camera. Hands back to the game camera in cinematics (counter, decorating, day end).",
       "keywords": [],
       "target_games": [
         "recettear_steam_en_1108"
       ],
       "versions": [
         {
-          "version": "0.1.0",
-          "released": "2026-11-27",
-          "notes": "A free orbit camera as an extra entry in the shop's Button-4 camera cycle: rotate, zoom, height (keys, right-drag, pad). Cutscenes hand back to the game's camera.",
+          "version": "0.2.0",
+          "released": "2026-12-06",
+          "notes": "Pad right stick: turn / zoom, LT / RT height, R3 resets the view (loader 0.4.0+; older loaders keep keys / mouse / Skill buttons).",
           "min_loader": "0.1.0",
           "requires": {},
           "files": [
             {
               "kind": "download",
               "dest": "mods/free-camera/init.lua",
-              "url": "https://raw.githubusercontent.com/Francesco149/recettear-mods/free-camera-0.1.0/mods/free-camera/init.lua",
-              "sha256": "1acb05391f392b944f886ec8712fca5965ddf19c1c2f2e430657c5af94036560",
-              "size": 4751
+              "url": "https://raw.githubusercontent.com/Francesco149/recettear-mods/free-camera-0.2.0/mods/free-camera/init.lua",
+              "sha256": "3da85e833a63c3331fc2ea17d4f06400c6dc716553b4f6f686c630f53384a95d",
+              "size": 5254
             },
             {
               "kind": "download",
               "dest": "mods/free-camera/mod.toml",
-              "url": "https://raw.githubusercontent.com/Francesco149/recettear-mods/free-camera-0.1.0/mods/free-camera/mod.toml",
-              "sha256": "70801255e10190e028f23dbfbff81f311f1a56a5731936ae6fc6548ea8f51532",
-              "size": 931
+              "url": "https://raw.githubusercontent.com/Francesco149/recettear-mods/free-camera-0.2.0/mods/free-camera/mod.toml",
+              "sha256": "1a7cf0019db0315b2c63b27a775515144bc536fcf4333aa2bea3968be66bb54f",
+              "size": 980
             }
           ]
         }
