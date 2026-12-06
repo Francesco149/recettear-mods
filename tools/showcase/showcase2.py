@@ -9,7 +9,8 @@ motion and encodes are imported), same music (the user's own bgm/open.wav, loope
 OLD_PARTS = showcase.py's parts dir (01_title.mp4 … 09_overlay.mp4); CLIPS = the new clips (rml runs of the
 scenario movies with tools/showcase/video plan_*.lua under wine, encoded per clip: CREQ_deal.mkv …; README.md "2nd
 showcase"); DECK = a.mkv / b.mkv, 1080p cuts of the Deck recording (3 s and 29 s in).  Output: OUTDIR/
-showcase2_1080p60.mp4, showcase2_discord.mp4 (< 20 MB, 720p60), showcase2_readme.mp4 (< 10 MB).
+showcase2_1080p60.mp4, showcase2_discord.mp4 (< 20 MB, 720p60), showcase2_readme.mp4 (< 10 MB),
+showcase2_site.mp4 (45 MB, 720p60: the GitHub Pages copy).
 """
 import argparse, os, subprocess, sys
 
@@ -19,6 +20,7 @@ from showcase import Seg, chip, pill, note, headline, W, H, FPS, CREAM, AMBER
 
 OLD = ["01_title", "02_wide", "03_display", "04_hirefresh", "05_free", "06_fp", "07_wpage", "08_wardrobe", "09_overlay"]
 REPO = sc.REPO
+SITE_MB = 45.0   # the GitHub Pages copy (site/media/showcase.mp4): under GitHub's 50 MB file warning, ~6× the README copy's bitrate
 
 
 def pieces(parts, extra=""):
@@ -108,23 +110,31 @@ def build(a):
     s.add(chip("mod · rebalance", "Drop Labels", "names over the loot near the adventurer, New! if it's\nnot in your book; Recette fades out of the way"), "tr", 0.4, my=150)
     segs.append((s, c("CDUN_drops"), pieces([(0, a.drops_start, s.dur, 1.0, "")])))
 
-    # R9b — Dungeon Insurance + Quick Heal: the fee on the way in, Button 4 eats food, a defeat, what came home
-    s = Seg("19b_rb_ins", 0.0)
-    ps = [(0, a.ins_start, a.ins_len, 1.0, ""), (1, a.heal_start, a.heal_len, 1.0, ""),
-          (2, a.def_start, a.def_len, 1.0, ""), (3, a.home_start, a.home_len, a.home_speed, "")]
-    t1, t2, t3 = a.ins_len, a.ins_len + a.heal_len, a.ins_len + a.heal_len + a.def_len
+    # R9b — Quick Heal: Button 4 eats the food that fits (HP lowered for the clip)
+    s = Seg("19b_rb_heal", a.heal_len)
+    s.add(chip("mod · rebalance", "Quick Heal", "Button 4 eats the food that fits your missing HP"), "tr", 0.2, my=150)
+    segs.append((s, c("CDUNQ_heal"), pieces([(0, a.heal_start, s.dur, 1.0, "")])))
+
+    # R9c — Dungeon Insurance: the fee on the way in (dungeon1-run), a real defeat (dungeon0-wipe), the result screen's
+    # keep (the Apple), back on the map with what the insurance brought
+    s = Seg("19c_rb_ins", 0.0)
+    ps = [(0, a.ins_start, a.ins_len, 1.0, ""), (1, a.def_start, a.def_len, 1.0, ""), (2, a.res_start, a.res_len, a.res_speed, ""),
+          (3, a.home_start, a.home_len, 1.0, "")]
+    t1 = a.ins_len
+    t2 = t1 + a.def_len
+    t3 = t2 + a.res_len
     s.dur = t3 + a.home_len
     s.add(chip("mod · rebalance", "Dungeon Insurance", "a fee at the guild; after a defeat your three\nmost valuable other items come home too"), "bl", 0.3, t1 - 0.1, my=40)
-    s.add(chip("mod · rebalance", "Quick Heal", "Button 4 eats the food that fits your missing HP"), "tr", t1 + 0.2, t2 - 0.1, my=150)
-    s.add(pill("a defeat (forced for this clip): the game keeps one item", size=28, fill=CREAM), "tl", t2 + 0.2, t3 - 0.1, my=40, slide=0)
-    s.add(pill("back in town: the insurance brought three more", size=28, fill=AMBER), "bl", t3 + 0.2, my=40, slide=0)
-    s.add(note(f"{1 / a.home_speed:g}× slow motion"), "br", t3 + 0.2, my=40)
-    segs.append((s, c("CDUNQ_ins") + c("CDUNQ_heal") + c("CDUNQ_defeat") + c("CDUNQ_home"), pieces(ps)))
+    s.add(pill("defeated: the game lets you keep one item", size=28, fill=CREAM), "tl", t1 + 0.2, t3 - 0.1, my=40, slide=0)
+    if a.res_speed != 1:
+        s.add(note(f"{a.res_speed:g}× speed"), "br", t2 + 0.1, t3 - 0.1, my=40)
+    s.add(pill("back on the map: the insurance brought three more", size=28, fill=AMBER), "tc", t3 + 0.2, my=220, slide=0)
+    segs.append((s, c("CDUNQ_ins") + c("CINS_defeat") + c("CINS_result") + c("CINS_home"), pieces(ps)))
 
     # R10 — boss health bar
     s = Seg("20_rb_boss", a.boss_len)
-    s.add(chip("mod · rebalance", "Boss Health Bar", "level and HP for the whole fight"), "br", 0.4, my=130)
-    segs.append((s, c("CDUN_bossbar"), pieces([(0, a.boss_start, s.dur, 1.0, "")])))
+    s.add(chip("mod · rebalance", "Boss Health Bar", "the game's own plate stays on the boss\nfor the whole fight"), "bl", 0.4, my=150)
+    segs.append((s, c("CRETRY_plate"), pieces([(0, a.boss_start, s.dur, 1.0, "")])))
 
     # R10b — boss retry: the crown slime wipes the party, the box, Yes, the floor from its start (the fade, the intro)
     s = Seg("20b_rb_retry", 0.0)
@@ -182,20 +192,21 @@ def main():
     ap.add_argument("--ext-speed", type=float, default=3.0)
     ap.add_argument("--ins-start", type=float, default=0.6); ap.add_argument("--ins-len", type=float, default=3.0)
     ap.add_argument("--heal-start", type=float, default=0.6); ap.add_argument("--heal-len", type=float, default=2.2)
-    ap.add_argument("--def-start", type=float, default=0.6); ap.add_argument("--def-len", type=float, default=3.6)
-    ap.add_argument("--home-start", type=float, default=0.05); ap.add_argument("--home-len", type=float, default=2.4)
-    ap.add_argument("--home-speed", type=float, default=0.25)
+    ap.add_argument("--def-start", type=float, default=0.3); ap.add_argument("--def-len", type=float, default=4.8)
+    ap.add_argument("--res-start", type=float, default=0.25); ap.add_argument("--res-len", type=float, default=3.25)
+    ap.add_argument("--res-speed", type=float, default=1.0)
+    ap.add_argument("--home-start", type=float, default=0.2); ap.add_argument("--home-len", type=float, default=3.5)
     ap.add_argument("--map-a", type=float, default=1.0); ap.add_argument("--map-a-len", type=float, default=2.6)
     ap.add_argument("--map-b", type=float, default=2.0); ap.add_argument("--map-b-len", type=float, default=3.4)
     ap.add_argument("--led-start", type=float, default=1.0); ap.add_argument("--led-len", type=float, default=6.0)
     ap.add_argument("--led-speed", type=float, default=1.5)
     ap.add_argument("--fus-start", type=float, default=1.4)
     ap.add_argument("--drops-start", type=float, default=0.3); ap.add_argument("--drops-len", type=float, default=2.8)
-    ap.add_argument("--boss-start", type=float, default=0.0); ap.add_argument("--boss-len", type=float, default=2.8)
+    ap.add_argument("--boss-start", type=float, default=0.3); ap.add_argument("--boss-len", type=float, default=3.5)
     ap.add_argument("--wipe-start", type=float, default=2.6); ap.add_argument("--wipe-len", type=float, default=4.4)
-    ap.add_argument("--load-start", type=float, default=7.0); ap.add_argument("--load-len", type=float, default=0.4)
-    ap.add_argument("--load-speed", type=float, default=1.0)
-    ap.add_argument("--again-start", type=float, default=7.4); ap.add_argument("--again-len", type=float, default=3.5)
+    ap.add_argument("--load-start", type=float, default=7.0); ap.add_argument("--load-len", type=float, default=1.9)
+    ap.add_argument("--load-speed", type=float, default=2.0)
+    ap.add_argument("--again-start", type=float, default=10.8); ap.add_argument("--again-len", type=float, default=3.2)
     a = ap.parse_args()
     out = lambda n: os.path.join(a.outdir, n + ("_preview" if a.preview else "") + ".mp4")
     if a.copies:
@@ -204,6 +215,7 @@ def main():
                                    capture_output=True, text=True).stdout)
         sc.small(final, os.path.join(a.outdir, "showcase2_discord.mp4"), dur, sc.DISCORD_MB)
         sc.small(final, os.path.join(a.outdir, "showcase2_readme.mp4"), dur, sc.README_MB, akb=96)
+        sc.small(final, os.path.join(a.outdir, "showcase2_site.mp4"), dur, SITE_MB, akb=160)
         return
     tmp = os.path.join(a.outdir, "parts_showcase2" + ("_preview" if a.preview else ""))
     os.makedirs(tmp, exist_ok=True)
@@ -231,6 +243,7 @@ def main():
     if not a.preview:
         sc.small(final, os.path.join(a.outdir, "showcase2_discord.mp4"), dur, sc.DISCORD_MB)
         sc.small(final, os.path.join(a.outdir, "showcase2_readme.mp4"), dur, sc.README_MB, akb=96)
+        sc.small(final, os.path.join(a.outdir, "showcase2_site.mp4"), dur, SITE_MB, akb=160)
 
 
 if __name__ == "__main__":

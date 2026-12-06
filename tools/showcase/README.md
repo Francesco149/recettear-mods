@@ -13,7 +13,8 @@ outside the repo (`~/Videos/`); outputs go to `~/Videos/showcase/` until the sho
   Tear's tip, morning reminder + autosave, trip time + news on the map, the Notebook, fusion + item stats, drop labels,
   boss bar), the Steam Deck (the owner's phone recording `IMG_0123.MOV`, sound dropped, cut to `DECK/a.mkv` = from 3 s
   and `b.mkv` = from 29 s) and an end plate with the "not played through a full run yet · feedback welcome" line.
-  Output `showcase2_1080p60.mp4` / `_discord` / `_readme` in `~/Videos/showcase/`.
+  Output `showcase2_1080p60.mp4` / `_discord` / `_readme` / `_site` (45 MB 720p60 = the loader's `site/media/showcase.mp4`;
+  the README copy was too artifacty for the page, owner 2026-12-06) in `~/Videos/showcase/`.
   Clips come from **wine**, not cutestation: `wine_cap.sh NAME PLAN --movie SCENARIO --pace turbo` replays an openrecet
   scenario movie (or `--save SHA --lockstep`) with a `video/plan_*.lua` and dumps one BMP per tick at 1920×1080 (the
   rebalance moments need game states only the recorded movies reach). Find the moments first with
@@ -30,4 +31,9 @@ outside the repo (`~/Videos/`); outputs go to `~/Videos/showcase/` until the sho
   raised in another scene shows when the shop or the map is back — record from its first drawn tick.
   Revision 3 (2026-12-06): `plan_retry.lua` (Boss Retry: `crown-slime-wipe --cut 36200`, `MODCFG="rebalance.boss_retry=true
   rebalance.boss_bar=true"`; the crown slime's wipe, the box, Yes, the floor's fade + the boss intro) → segment `20b_rb_retry`.
+  Revision 4 (2026-12-06, owner: no forced defeat, no slow-motion map, the stock boss plate): `plan_ins.lua` (a real
+  wipe: `dungeon0-wipe --cut 2610`, the bag filled once the party has fallen, the Apple kept by hand, the payout on the
+  map; the trip's fee 0: a gold change removes that movie's wipe) → `19c_rb_ins` with dungeon1-run's fee clip; Quick
+  Heal its own `19b_rb_heal`; `plan_retry.lua` also records "plate" (the pinned stock plate, `20_rb_boss`) and waits
+  for the reloaded boss's intro (AI 8) to end. `showcase2_site.mp4` for the Pages site.
 
