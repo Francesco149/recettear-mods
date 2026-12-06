@@ -26,7 +26,21 @@ function P.anim(t0, t1, fn)          -- fn(k, s) each tick of [t0, t1]: k linear
     P.at(t, function() fn(k, k * k * (3 - 2 * k)) end)
   end
 end
-function P.rec(t0, t1, name) clips[#clips + 1] = { t0 = t0, t1 = t1, name = name, n = 0 } end
+function P.rec(t0, t1, name)        -- returns the clip: a plan running live may move its t1
+  local c = { t0 = t0, t1 = t1, name = name, n = 0 }
+  clips[#clips + 1] = c
+  return c
+end
+function P.live(fn)                  -- fn runs as a coroutine, resumed once per tick (wait(n) = n ticks)
+  local co = coroutine.create(fn)
+  mod.on_tick(function()
+    if coroutine.status(co) ~= "suspended" then return end
+    local ok, e = coroutine.resume(co)
+    if not ok then mod.log("showcase: live: " .. tostring(e)) end
+  end)
+end
+function P.wait(n) for _ = 1, n or 1 do coroutine.yield() end end
+function P.wait_until(f, n) for _ = 1, n or 100000 do if f() then return true end coroutine.yield() end return false end
 function P.finish(t) P.at(t, function() local f = io.open(mod.dir .. "done.txt", "w"); f:write("done\n"); f:close() end) end
 setmetatable(P, { __index = getfenv(1) })   -- this mod's env (mod.*), then _G (the other mods' globals)
 local chunk, err = loadfile(mod.dir .. (mod.config.get("plan") or "plan") .. ".lua")   -- video.plan = another plan file

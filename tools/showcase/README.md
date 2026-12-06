@@ -21,4 +21,11 @@ outside the repo (`~/Videos/`); outputs go to `~/Videos/showcase/` until the sho
   haggle f4090, Near pin + tip f5370), `plan_olp.lua` (day-19 reminder f4985), `plan_town.lua`, `plan_fus.lua`,
   `plan_shop.lua` (the ledger after the session), `plan_dun.lua` (dungeon1-charme drops f59540, boss bar f64940; from the
   loader's `tests/lua/dungeon_hud.lua`), `plan_settings.lua` (save `64d43650865f`, `SIMDEF=0`).
+  Revision 2 (2026-12-06): `plan_town2.lua` / `plan_town3.lua` (`--cut 3275` / `--cut 3790`: the movie stops on the map,
+  each trip line held), `plan_save.lua` (Save Protection: `--movie newgame-plus --cut 1135`), `plan_ext.lua` (Tear's
+  Extension: `gameover-loop-dungeon0`, `MODCFG="rebalance.extension=true rebalance.autosave=false"`), `plan_dunq.lua`
+  (Insurance + Quick Heal on `dungeon1-run`, the defeat forced as in the loader's `tests/lua/insurance.lua`).  Plans that
+  follow the game use `live(fn)` + `wait` / `wait_until` and `rec()`'s returned clip (move its `t1`).  One screenshot per
+  tick: clips must not overlap (the later one loses its frames).  Toasts draw in the house / map passes only: a toast
+  raised in another scene shows when the shop or the map is back — record from its first drawn tick.
 

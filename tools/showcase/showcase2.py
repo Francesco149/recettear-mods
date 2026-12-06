@@ -70,20 +70,32 @@ def build(a):
     s.add(chip("mod · rebalance", "Honest Tutorial", "Tear says what the game really rewards;\na tip the first time you see each result"), "tr", 0.5, my=30)
     segs.append((s, c("CREQ_nearpin"), pieces([(0, 1.2, s.dur, 1.0, "")])))
 
-    # R5 — the morning: order reminder + autosave line (zoomed), then the shop with the tracker
-    s = Seg("15_rb_morning", 4.6)
+    # R5 — the morning: order reminder + autosave line, then the shop with the tracker
+    s = Seg("15_rb_morning", 4.0)
     s.add(chip("mod · rebalance", "Order Reminders", "a morning line, a tracker in the corner;\nan autosave to File 100 each day"), "bl", 0.4, my=40)
-    segs.append((s, c("COLP_morning"), pieces([(0, 1.3, 2.3, 1.0, zoom(480, 150)), (0, 3.5, 2.3, 1.0, "")])))
+    segs.append((s, c("COLP_morning"), pieces([(0, 1.1, s.dur, 1.0, "")])))
 
-    # R6 — the town map: real trip costs, market news
-    s = Seg("16_rb_map", a.map_len)
+    # R5b — Save Protection: the Save page starts on an empty file; another game's file asks first, on No
+    s = Seg("15b_rb_save", a.save_len)
+    s.add(chip("mod · rebalance", "Save Protection", "the Save page starts on this game's file or an empty one;\nanother game's file asks before you overwrite it"), "tr", 0.4, my=30)
+    segs.append((s, c("CSAVE_save"), pieces([(0, a.save_start, s.dur, 1.0, "")])))
+
+    # R5c — Tear's Extension: a short payment night with 75 % in hand is forgiven once a loop
+    s = Seg("15c_rb_ext", a.ext_len)
+    s.add(chip("mod · rebalance", "Tear's Extension", "once a loop, a short payment night with 75 % in hand\nis forgiven; the rest + 25 % goes on next week"), "tc", 0.4, my=24, slide=0)
+    s.add(note(f"{a.ext_speed:g}× speed"), "br", 0.4, a.ext_len - a.toast_len - 0.1, my=40)
+    segs.append((s, c("CEXT_ext") + c("CEXT_toast"),
+                 pieces([(0, a.ext_start, a.ext_len - a.toast_len, a.ext_speed, ""), (1, a.toast_start, a.toast_len, 1.0, "")])))
+
+    # R6 — the town map: real trip costs (each line held), market news
+    s = Seg("16_rb_map", a.map_a_len + a.map_b_len)
     s.add(chip("mod · rebalance", "Trip Time on the Map", "what a stop or a dungeon run really costs;\nthe market news in force, bottom right"), "bl", 0.4, my=150)
-    segs.append((s, c("CTOWN_map1") + c("CTOWN_map2"),
-                 pieces([(0, a.map1, 2.6, 0.6, ""), (1, a.map2, a.map_len - 2.6, 0.35, "")])))
+    segs.append((s, c("CTOWN2_maphold") + c("CTOWN3_guildhold"),
+                 pieces([(0, a.map_a, a.map_a_len, 1.0, ""), (1, a.map_b, a.map_b_len, 1.0, "")])))
 
     # R7 — the Notebook: customer ledger with faces + deal history, the Orders page
     s = Seg("17_rb_ledger", a.led_len)
-    s.add(chip("mod · rebalance", "The Notebook", "pause menu → Notebook: each customer's reputation,\ntheir face, and what they have paid you"), "tr", 0.4, my=40)
+    s.add(chip("mod · rebalance", "The Notebook", "in the pause menu: each customer's reputation,\ntheir face, and what they have paid you"), "tr", 0.4, my=40)
     segs.append((s, c("CSHOP_led"), pieces([(0, a.led_start, s.dur, a.led_speed, "")])))
 
     # R8 — fusion: the box names the copies it takes; stats in the item box
@@ -95,6 +107,19 @@ def build(a):
     s = Seg("19_rb_drops", a.drops_len)
     s.add(chip("mod · rebalance", "Drop Labels", "names over the loot near the adventurer, New! if it's\nnot in your book; Recette fades out of the way"), "tr", 0.4, my=150)
     segs.append((s, c("CDUN_drops"), pieces([(0, a.drops_start, s.dur, 1.0, "")])))
+
+    # R9b — Dungeon Insurance + Quick Heal: the fee on the way in, Button 4 eats food, a defeat, what came home
+    s = Seg("19b_rb_ins", 0.0)
+    ps = [(0, a.ins_start, a.ins_len, 1.0, ""), (1, a.heal_start, a.heal_len, 1.0, ""),
+          (2, a.def_start, a.def_len, 1.0, ""), (3, a.home_start, a.home_len, a.home_speed, "")]
+    t1, t2, t3 = a.ins_len, a.ins_len + a.heal_len, a.ins_len + a.heal_len + a.def_len
+    s.dur = t3 + a.home_len
+    s.add(chip("mod · rebalance", "Dungeon Insurance", "a fee at the guild; after a defeat your three\nmost valuable other items come home too"), "bl", 0.3, t1 - 0.1, my=40)
+    s.add(chip("mod · rebalance", "Quick Heal", "Button 4 eats the food that fits your missing HP"), "tr", t1 + 0.2, t2 - 0.1, my=150)
+    s.add(pill("a defeat (forced for this clip): the game keeps one item", size=28, fill=CREAM), "tl", t2 + 0.2, t3 - 0.1, my=40, slide=0)
+    s.add(pill("back in town: the insurance brought three more", size=28, fill=AMBER), "bl", t3 + 0.2, my=40, slide=0)
+    s.add(note(f"{1 / a.home_speed:g}× slow motion"), "br", t3 + 0.2, my=40)
+    segs.append((s, c("CDUNQ_ins") + c("CDUNQ_heal") + c("CDUNQ_defeat") + c("CDUNQ_home"), pieces(ps)))
 
     # R10 — boss health bar
     s = Seg("20_rb_boss", a.boss_len)
@@ -140,8 +165,17 @@ def main():
     # cut points that depend on the captures (seconds into the clip)
     ap.add_argument("--page-a", type=float, default=0.0); ap.add_argument("--page-b", type=float, default=12.9)
     ap.add_argument("--page-len", type=float, default=10.0)
-    ap.add_argument("--map1", type=float, default=4.75); ap.add_argument("--map2", type=float, default=1.95)
-    ap.add_argument("--map-len", type=float, default=4.9)
+    ap.add_argument("--save-start", type=float, default=2.4); ap.add_argument("--save-len", type=float, default=5.6)
+    ap.add_argument("--ext-start", type=float, default=1.0); ap.add_argument("--ext-len", type=float, default=8.0)
+    ap.add_argument("--toast-start", type=float, default=0.8); ap.add_argument("--toast-len", type=float, default=3.4)
+    ap.add_argument("--ext-speed", type=float, default=3.0)
+    ap.add_argument("--ins-start", type=float, default=0.6); ap.add_argument("--ins-len", type=float, default=3.0)
+    ap.add_argument("--heal-start", type=float, default=0.6); ap.add_argument("--heal-len", type=float, default=2.2)
+    ap.add_argument("--def-start", type=float, default=0.6); ap.add_argument("--def-len", type=float, default=3.6)
+    ap.add_argument("--home-start", type=float, default=0.05); ap.add_argument("--home-len", type=float, default=2.4)
+    ap.add_argument("--home-speed", type=float, default=0.25)
+    ap.add_argument("--map-a", type=float, default=1.0); ap.add_argument("--map-a-len", type=float, default=2.6)
+    ap.add_argument("--map-b", type=float, default=2.0); ap.add_argument("--map-b-len", type=float, default=3.4)
     ap.add_argument("--led-start", type=float, default=1.0); ap.add_argument("--led-len", type=float, default=6.0)
     ap.add_argument("--led-speed", type=float, default=1.5)
     ap.add_argument("--fus-start", type=float, default=1.4)
