@@ -74,6 +74,14 @@ local function tick(active)
   if bit.band(pad, P.S3) ~= 0 then st.pitch = clamp(st.pitch + 0.03, -PITCH_MAX, PITCH_MAX) end
   if bit.band(pad, P.S4) ~= 0 then st.pitch = clamp(st.pitch - 0.03, -PITCH_MAX, PITCH_MAX) end
   if bit.band(pad, P.S5) ~= 0 or input.pressed(VK.BACK) then st.pitch = -0.12 end
+  -- XInput pad (loader API 1.18; retail reads no right stick): right stick = look (squared response), R3 = level
+  local g = input.gamepad and input.gamepad()
+  if g then
+    local ps = cfg.get("stick_speed") or 1
+    st.yaw = wrap(st.yaw + g.rx * math.abs(g.rx) * 0.065 * ps)
+    st.pitch = clamp(st.pitch + g.ry * math.abs(g.ry) * 0.045 * ps * (cfg.get("invert_y") and -1 or 1), -PITCH_MAX, PITCH_MAX)
+    if bit.band(g.pressed, input.XPAD.RS) ~= 0 then st.pitch = -0.12 end
+  end
   input.consume(P.S1 + P.S2 + P.S3 + P.S4 + P.S5)
   cam.set_yaw_offset(st.yaw, true)
   -- standing still: face the view (moving: retail's own camera-relative facing does it)
@@ -117,7 +125,8 @@ local function late(p)
 end
 
 local HELP = { "FIRST PERSON", "mouse : look      W A S D : walk", "left click : talk / confirm",
-               "right click / Tab : menu", "Backspace : level the view", "Button 4 : next camera" }
+               "right click / Tab : menu", "Backspace : level the view",
+               "pad: right stick look, R3 level", "Button 4 : next camera" }
 local RET = { { 319, 232, 2, 5 }, { 319, 243, 2, 5 }, { 312, 239, 5, 2 }, { 323, 239, 5, 2 } }
 local function draw()
   if st.blend >= 1 and st.free then                  -- reticle: a small outlined cross at the centre of retail's 640×480
@@ -154,6 +163,7 @@ if ui and ui.page then
   ui.page("options", "First Person", {
     row("Field of View", "fov", range(70, 130, 5), function(v) return ("%d"):format(v) end, "horizontal, at your screen's aspect"),
     row("Mouse Sensitivity", "sensitivity", range(0.2, 4, 0.2), function(v) return ("%.1f"):format(v) end),
+    row("Stick Speed", "stick_speed", range(0.4, 3, 0.2), function(v) return ("%.1f"):format(v) end, "right stick look"),
     ui.choice{ label = "Invert Mouse Y", values = { false, true }, labels = { "OFF", "ON" }, wrap = true,
                get = function() return cfg.get("invert_y") and true or false end, set = function(v) cfg.set("invert_y", v) end },
     row("Eye Height", "eye_height", range(1.6, 3.4, 0.2), function(v) return ("%.1f"):format(v) end, "Recette is 3.4 tall"),

@@ -40,6 +40,15 @@ local function tick(active)
   if bit.band(pad, P.S4) ~= 0 then zoom = zoom + 1 end
   if bit.band(pad, P.S5) ~= 0 or input.pressed(VK.BACK) then reset() end
   input.consume(PAD_BITS)                             -- Skill buttons are camera keys while Free is on
+  -- XInput pad (loader API 1.18; retail reads no right stick / triggers): right stick turn / zoom, LT / RT height,
+  -- R3 reset.  Squared response: a small push = a slow turn
+  local g = input.gamepad and input.gamepad()
+  if g then
+    turn = turn + g.rx * math.abs(g.rx) * 1.4
+    zoom = zoom - g.ry * math.abs(g.ry) * 1.4
+    lift = lift + g.rt - g.lt
+    if bit.band(g.pressed, input.XPAD.RS) ~= 0 then reset() end
+  end
   local m = input.mouse()
   if bit.band(m.buttons, 2) ~= 0 and m.dx ~= 0 then st.yaw = st.yaw + m.dx * 0.008; busy = true end
   if m.wheel ~= 0 then zoom = zoom - m.wheel * 5 end   -- notches (1.5 units each)
@@ -70,7 +79,8 @@ local function pose(p)
 end
 
 local HELP = { "FREE CAMERA", "[ ]  /  right-drag : turn", "PgUp / PgDn / wheel : zoom",
-               "Home / End : height", "Backspace : reset", "Button 4 : next camera" }
+               "Home / End : height", "Backspace : reset", "pad: right stick turn / zoom,",
+               "LT / RT height, R3 reset", "Button 4 : next camera" }
 local function draw()
   if st.help <= 0 then return end
   ui.help_box(16, 150, HELP, nil, 0.7)   -- under the day dial, above the merchant level

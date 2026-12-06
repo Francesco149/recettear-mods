@@ -1,8 +1,8 @@
 [mod]
 id = "first-person"
 name = "First Person"
-version = "0.2.0"
-description = "A first-person camera in the shop's own Button-4 cycle (retail → retail low → [Free] → First Person → retail): eyes at Recette's head, mouse look, WASD walking relative to the view, left click = confirm, right click / Tab = menu. Recette's own sprite and shadow are hidden. Hands back to the game camera in cinematics (counter, decorating, day end)."
+version = "0.3.0"
+description = "A first-person camera in the shop's own Button-4 cycle (retail → retail low → [Free] → First Person → retail): eyes at Recette's head, mouse look, WASD walking relative to the view, left click = confirm, right click / Tab = menu; on a pad the right stick looks (R3 levels). Recette's own sprite and shadow are hidden. Hands back to the game camera in cinematics (counter, decorating, day end)."
 authors = ["openrecet"]
 target_games = ["recettear_steam_en_1108"]
 # turning steers retail's yaw (walking follows the view) and standing still faces the view: a different walk, like
@@ -26,10 +26,17 @@ min = 0.2
 max = 4.0
 label = "Mouse sensitivity"
 
+[config.stick_speed]
+type = "float"
+default = 1.0
+min = 0.4
+max = 3.0
+label = "Right stick look speed"
+
 [config.invert_y]
 type = "bool"
 default = false
-label = "Invert mouse Y"
+label = "Invert look Y (mouse and stick)"
 
 [config.eye_height]
 type = "float"
