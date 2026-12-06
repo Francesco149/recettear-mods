@@ -131,8 +131,9 @@ Each step is published here as it lands, with the rows it adds.
   or stay hidden. Display only.
 - **Drop Labels**: item names over the drops lying near the adventurer, the one Button 1 would take in yellow, and
   "New!" over items not in your book yet.
-- **Boss Health Bar**: on boss floors, a long bar at the bottom of the screen with each boss's level and HP, kept
-  up the whole fight (the game's own plate shows only the last enemy you hit, for three seconds).
+- **Boss Health Bar**: on boss floors the game's own HP plate (top right: the boss's picture, level and HP) stays on
+  the boss for the whole fight. The game shows it only for the last enemy you hit, for three seconds. (Before 0.4.1:
+  a separate bar of our own.)
 
 - **No Downgrades** (Rebalanced): adventurers pass over shelf gear that is not better than what they wear in that
   slot, and keep their own piece if they pay for a worse one anyway (a request, an order). "Better" = a higher total of

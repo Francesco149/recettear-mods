@@ -1,7 +1,7 @@
 [mod]
 id = "rebalance"
 name = "Rebalance + QoL"
-version = "0.4.0"
+version = "0.4.1"
 description = "Explains the rules the game hides and removes friction that isn't a decision; balance options are off unless you pick them. In development: customer ledger with faces and deal history, deal result line, over-budget hint, trip times and market news on the map, order tracker, gear stats in the item box, an honest selling lesson, drop labels and a boss health bar; in Rebalanced also: saying no keeps your combo, missed orders are picked up late, seen scenes fast-forward from loop 2, Recette and Tear fade out of the way in dungeons, adventurers stop buying downgrades, discard at home, a morning autosave; a window table fix; options for the debt size and shorter expeditions. Every change is a row on its own Options page. Saves stay vanilla."
 authors = ["openrecet"]
 target_games = ["recettear_steam_en_1108"]
@@ -272,7 +272,7 @@ preset_vanilla = false
 type = "bool"
 default = true
 label = "Boss Health Bar"
-description = "On boss floors, the boss's HP stays on screen"
+description = "On boss floors, the game's own HP plate stays on the boss for the whole fight"
 preset_vanilla = false
 
 # 1.4 Honest tutorial (text only)

@@ -59,6 +59,11 @@
       "min_loader": "0.3.0",
       "released": "2026-12-06",
       "notes": "New option (off by default): Boss Retry. Defeated on a boss floor, the game asks \"Retry this floor from the start?\" before the result screen: Yes starts the floor again (the boss and its intro too) with the bag, HP, SP, level and gear you came in with; No is the game's own defeat. Boss Retry needs loader 0.5.0; everything else works on 0.3.0 and newer."
+    },
+    "0.4.1": {
+      "min_loader": "0.3.0",
+      "released": "2026-12-06",
+      "notes": "Boss Health Bar is now the game's own HP plate (top right: the boss's picture, level and HP), kept on the boss for the whole fight instead of a separate bar. Everything from 0.4.0 (Boss Retry, needs loader 0.5.0) still applies."
     }
   }
 }

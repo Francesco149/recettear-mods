@@ -969,7 +969,9 @@ D.on_leave(function(e)
   for _, h in ipairs(more) do if D.keep(h) then names[#names + 1] = game.items.name(h) or "?" end end
   R.last_insurance = { kept = more }
   mod.log("[insurance] kept after a defeat: " .. table.concat(names, ", "))
-  if #names > 0 then ui.toast("Insurance brought home: " .. table.concat(names, ", "), { id = "rebalance.ins", y = 120, ticks = 420, style = INS }) end
+  if #names > 0 then   -- shown on the town map: at its bottom edge, clear of the place plates and the hand
+    ui.toast("Insurance brought home: " .. table.concat(names, ", "), { id = "rebalance.ins", y = 462, ticks = 420, style = INS })
+  end
 end)
 
 -- 4.4 Boss retry (HD Edition): a defeat on a boss floor asks "Retry this floor?" before the result screen.  Yes = the
@@ -1020,41 +1022,26 @@ mod.on_tick(function()
   end
 end)
 
--- 4.3: the boss's HP on boss floors, a bar at the top middle of the screen (retail's own plate only shows the last
--- enemy hit, for 3 seconds).  Bar pieces from retail's ene_hp2.tga; one bar per boss alive (pairs, the golem's hands).
-local BOSS_LV = tk(12, 0xffffff, 0xffd0d0, 0x2a0000)
+-- 4.3: the game's own enemy HP plate (0x407cac, top right) pinned on the boss.  Retail shows it for the last enemy
+-- hit, 180 ticks (actor 0x438b904, ticks 0x438b908: display only — openrecet probes/mod-loader-s17-dungeon-hud.md);
+-- on a boss floor after the intro it stays on a boss: the one hit last if it is a boss, else the first alive (pairs).
 function R.boss_rows()
   if not cfg.get("boss_bar") or not D.boss_floor() then return {} end
-  if (D.hud_slide() or 0) > 0.5 then return {} end         -- the intro slides the HUD away: so does the bar
+  if (D.hud_slide() or 0) > 0.5 then return {} end         -- the intro slides the HUD away
   local t = {}
   for _, b in ipairs(D.bosses()) do
     if b.ai ~= 8 then t[#t + 1] = b end
   end
   return t
 end
-local function boss_draw()
+mod.on_tick(function()
   local rows = R.boss_rows()
-  local atlas = ui.slot("bmp/ene_hp2.tga")
-  local n = math.min(#rows, 3)
-  for i = 1, n do
-    local b = rows[i]
-    -- top middle, under the gold / day HUD's band and clear of retail's own plate (top right): the bottom of the
-    -- screen is the party HUD and the floor plate
-    local W, H = 240, 12
-    local x, y = 200, 78 + (i - 1) * 20
-    local f = math.max(0, math.min(1, (b.bar or b.hp) / math.max(b.max_hp or 1, 1)))
-    if atlas then
-      ui.quad(atlas, x, y, W, H, 56, 148, 263, 167)
-      ui.quad(atlas, x, y, W * f, H, 56, 84, 56 + 207 * f, 103)
-    else
-      ui.fill(x - 1, y - 1, W + 2, H + 2, 0xff2a0a0a); ui.fill(x, y, W * f, H, 0xffd03030)
-    end
-    local lv = ui.label(("Lv %d"):format((b.level or 0) + 1), BOSS_LV)
-    if lv then ui.draw_label(lv, x - 6 - lv.w / 2, y + H / 2) end
-    local hp = ui.label(("%d/%d"):format(math.ceil(b.hp), math.floor(b.max_hp or 0)), BOSS_LV)
-    if hp then ui.draw_label(hp, x + W + 6 + hp.w / 2, y + H / 2) end
-  end
-end
+  if #rows == 0 then return end
+  local cur, pick = mem.read_i32(0x438b904), rows[1].index
+  for _, b in ipairs(rows) do if b.index == cur then pick = cur end end
+  if cur ~= pick then mem.write_i32(0x438b904, pick) end
+  if (mem.read_i32(0x438b908) or 0) < 2 then mem.write_i32(0x438b908, 2) end
+end)
 
 ui.on_draw(function()
   if not D.here() then return end
@@ -1072,7 +1059,6 @@ ui.on_draw(function()
       end
     end
   end
-  boss_draw()
 end, "dungeon")
 
 -- ── 1.4 Honest tutorial: Tear's selling lesson (tuto1) says what the game rewards ──

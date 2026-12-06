@@ -119,32 +119,32 @@
       ],
       "versions": [
         {
-          "version": "0.4.0",
+          "version": "0.4.1",
           "released": "2026-12-06",
-          "notes": "New option (off by default): Boss Retry. Defeated on a boss floor, the game asks \"Retry this floor from the start?\" before the result screen: Yes starts the floor again (the boss and its intro too) with the bag, HP, SP, level and gear you came in with; No is the game's own defeat. Boss Retry needs loader 0.5.0; everything else works on 0.3.0 and newer.",
+          "notes": "Boss Health Bar is now the game's own HP plate (top right: the boss's picture, level and HP), kept on the boss for the whole fight instead of a separate bar. Everything from 0.4.0 (Boss Retry, needs loader 0.5.0) still applies.",
           "min_loader": "0.3.0",
           "requires": {},
           "files": [
             {
               "kind": "download",
               "dest": "mods/rebalance/README.md",
-              "url": "https://raw.githubusercontent.com/Francesco149/recettear-mods/rebalance-0.4.0/mods/rebalance/README.md",
-              "sha256": "c61542024a5cd63be559aef31b64f16d81cccc5f0d654aa3260a3824cb95ceb6",
-              "size": 14459
+              "url": "https://raw.githubusercontent.com/Francesco149/recettear-mods/rebalance-0.4.1/mods/rebalance/README.md",
+              "sha256": "2d878b6349ad57dc84750860b38ce6a8cf96e791b9b33fe4037bde2f70966a17",
+              "size": 14511
             },
             {
               "kind": "download",
               "dest": "mods/rebalance/init.lua",
-              "url": "https://raw.githubusercontent.com/Francesco149/recettear-mods/rebalance-0.4.0/mods/rebalance/init.lua",
-              "sha256": "35ca845b64379ecc7cd4348927a9afe8abed3d4f89e23d11e01f76bfe52c41ef",
-              "size": 61778
+              "url": "https://raw.githubusercontent.com/Francesco149/recettear-mods/rebalance-0.4.1/mods/rebalance/init.lua",
+              "sha256": "6fcb0e4da83ff7a10f2868b05f203246f7fee081abe341df1969942b63ce5496",
+              "size": 61220
             },
             {
               "kind": "download",
               "dest": "mods/rebalance/mod.toml",
-              "url": "https://raw.githubusercontent.com/Francesco149/recettear-mods/rebalance-0.4.0/mods/rebalance/mod.toml",
-              "sha256": "7579537cff30f0a94fe0f2461382a5805ddb4ea74b1fafacf887e830842b3f4a",
-              "size": 9403
+              "url": "https://raw.githubusercontent.com/Francesco149/recettear-mods/rebalance-0.4.1/mods/rebalance/mod.toml",
+              "sha256": "c33b8804aa38f7b7e30c736eb2d2153c457a91ecaba78ac91e72b1de705ff0a0",
+              "size": 9435
             }
           ]
         }
