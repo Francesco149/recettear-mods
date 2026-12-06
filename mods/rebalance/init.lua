@@ -262,9 +262,9 @@ local TRIP = { face = "Comic Sans MS", px = 15, weight = 900, top = 0xffffff, bo
 ui.on_draw(function()
   local line = R.trip_line()
   if not line then return end
-  -- top middle of the map, a little in from the edge: one row per sentence (short rows stay clear of the clock and
-  -- gold HUD on the left at 4:3); an order due today goes on the row under them
-  local x, y = 344, 60
+  -- top middle of the map (centred on the screen, as the map is), a little in from the edge: one row per sentence
+  -- (short rows stay clear of the clock and gold HUD on the left at 4:3)
+  local x, y = 320, 60
   for part in (line .. ". "):gmatch("(.-)%. ") do
     local l = ui.label(part, TRIP)
     if l then ui.draw_label(l, x, y) else ui.text(x, y - 8, part, 0xff7f7f7f, 0.8, "c") end
