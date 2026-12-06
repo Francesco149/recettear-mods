@@ -39,6 +39,11 @@
       "released": "2026-11-28",
       "min_loader": "0.2.0",
       "notes": "In development, feedback wanted. Information only, nothing in the simulation changes: an Options page with presets (Rebalanced / Classic+ / Off) and one row per change; a customer ledger in the pause menu (reputation level and points, optional budgets) with the prices each customer has accepted from you; a result line after each offer (reputation, EXP, combo, and why); what a trip really costs on the town map; order reminders and an order tracker; a buying / selling banner on the price dial; save protection (save screens start on this game's file or an empty one, and warn before writing over another game)."
+    },
+    "0.3.0": {
+      "released": "2026-12-06",
+      "min_loader": "0.3.0",
+      "notes": "Needs loader 0.3.0. New QoL rows (on by default): saying No keeps your combo, late order pickups, an honest tutorial (the selling lesson's records plus first-time tips on a Tear card), skip scenes you've seen (loop 2+, hold Button 4 to watch), Recette and Tear shown / faded / hidden, drop labels, a boss health bar, no downgrades on adventurers' gear, discard at home, the window-table fix, debt size per game, an autosave in file 100 (never over your saves), news on the town map, item stats in the item box, an over-budget hint, customer faces in the ledger and orders. Balance options (off by default): Tear's extension, short expeditions, quick heal, dungeon insurance, completion odds for drops and chests, bosses drop more."
     }
   }
 }

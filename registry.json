@@ -112,39 +112,39 @@
     {
       "id": "rebalance",
       "name": "Rebalance + QoL",
-      "description": "Explains the rules the game hides and removes friction that isn't a decision; balance options are off unless you pick them. In development: this version has the customer ledger with deal history (pause menu), the deal result line, trip times on the town map, order reminders, the buying / selling banner and save protection. Every change is a row on its own Options page. Saves stay vanilla.",
+      "description": "Explains the rules the game hides and removes friction that isn't a decision; balance options are off unless you pick them. In development: customer ledger with faces and deal history, deal result line, over-budget hint, trip times and market news on the map, order tracker, gear stats in the item box, an honest selling lesson, drop labels and a boss health bar; in Rebalanced also: saying no keeps your combo, missed orders are picked up late, seen scenes fast-forward from loop 2, Recette and Tear fade out of the way in dungeons, adventurers stop buying downgrades, discard at home, a morning autosave; a window table fix; options for the debt size and shorter expeditions. Every change is a row on its own Options page. Saves stay vanilla.",
       "keywords": [],
       "target_games": [
         "recettear_steam_en_1108"
       ],
       "versions": [
         {
-          "version": "0.2.0",
-          "released": "2026-11-28",
-          "notes": "In development, feedback wanted. Information only, nothing in the simulation changes: an Options page with presets (Rebalanced / Classic+ / Off) and one row per change; a customer ledger in the pause menu (reputation level and points, optional budgets) with the prices each customer has accepted from you; a result line after each offer (reputation, EXP, combo, and why); what a trip really costs on the town map; order reminders and an order tracker; a buying / selling banner on the price dial; save protection (save screens start on this game's file or an empty one, and warn before writing over another game).",
-          "min_loader": "0.2.0",
+          "version": "0.3.0",
+          "released": "2026-12-06",
+          "notes": "Needs loader 0.3.0. New QoL rows (on by default): saying No keeps your combo, late order pickups, an honest tutorial (the selling lesson's records plus first-time tips on a Tear card), skip scenes you've seen (loop 2+, hold Button 4 to watch), Recette and Tear shown / faded / hidden, drop labels, a boss health bar, no downgrades on adventurers' gear, discard at home, the window-table fix, debt size per game, an autosave in file 100 (never over your saves), news on the town map, item stats in the item box, an over-budget hint, customer faces in the ledger and orders. Balance options (off by default): Tear's extension, short expeditions, quick heal, dungeon insurance, completion odds for drops and chests, bosses drop more.",
+          "min_loader": "0.3.0",
           "requires": {},
           "files": [
             {
               "kind": "download",
               "dest": "mods/rebalance/README.md",
-              "url": "https://raw.githubusercontent.com/Francesco149/recettear-mods/rebalance-0.2.0/mods/rebalance/README.md",
-              "sha256": "395f013901b35e74cf5e3102179918db2da4fb85303dec06ac3060a0fb125bea",
-              "size": 8239
+              "url": "https://raw.githubusercontent.com/Francesco149/recettear-mods/rebalance-0.3.0/mods/rebalance/README.md",
+              "sha256": "07b7f89e6865dcfa600bab5799efdebcde7bf1f64695726371b5a2f74d09f277",
+              "size": 14198
             },
             {
               "kind": "download",
               "dest": "mods/rebalance/init.lua",
-              "url": "https://raw.githubusercontent.com/Francesco149/recettear-mods/rebalance-0.2.0/mods/rebalance/init.lua",
-              "sha256": "d4f98fc3acf39e9a997e56ed23f9c3078105be82a8975b2a1f98ccddca1bff1e",
-              "size": 18395
+              "url": "https://raw.githubusercontent.com/Francesco149/recettear-mods/rebalance-0.3.0/mods/rebalance/init.lua",
+              "sha256": "5b1f62a01b928f89e85f7e0cb447979b1ac0c12af812b4daedb1dc6eec973984",
+              "size": 59269
             },
             {
               "kind": "download",
               "dest": "mods/rebalance/mod.toml",
-              "url": "https://raw.githubusercontent.com/Francesco149/recettear-mods/rebalance-0.2.0/mods/rebalance/mod.toml",
-              "sha256": "8e67bec9d02077e72fb8c1909bb88b4dfe44b3996e2fba62c353e515ea21685b",
-              "size": 2578
+              "url": "https://raw.githubusercontent.com/Francesco149/recettear-mods/rebalance-0.3.0/mods/rebalance/mod.toml",
+              "sha256": "848322fcde426b7c797fe7ca36e5d19e73657a2dfc47623d54c741f4fbff8395",
+              "size": 9132
             }
           ]
         }
