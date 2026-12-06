@@ -12,10 +12,10 @@ game folder. You need your own copy of the game; the game exe and your saves are
 video, every feature with pictures). **Early days:** tested in scripted runs and short sessions, not yet a full
 playthrough — feedback very welcome ([issues](https://github.com/Francesco149/recettear-mods/issues)).
 
-**Showcase video:** [watch](https://www.youtube.com/watch?v=Cw2M7eUKftc)
+**Showcase video:** [watch](https://youtu.be/oPV54cz8YSQ)
 (1 minute, every mod in the real game).
 
-https://github.com/user-attachments/assets/7e556581-11a2-489b-9895-ae46be622a9a
+https://github.com/user-attachments/assets/b32bee5d-0752-4c6d-9e72-50bf0c960a50
 
 | mod | what |
 |---|---|
