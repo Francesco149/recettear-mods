@@ -8,6 +8,10 @@ game folder. You need your own copy of the game; the game exe and your saves are
 **Install:** [step by step in the loader's README](https://github.com/Francesco149/recettear-mod-loader#get-it-running-steam-install-2-minutes)
 — get the loader's release, run `recettear-launcher.exe`, install mods from *Browse*, press *Launch game*.
 
+**Website:** [francesco149.github.io/recettear-mod-loader](https://francesco149.github.io/recettear-mod-loader/) (install,
+video, every feature with pictures). **Early days:** tested in scripted runs and short sessions, not yet a full
+playthrough — feedback very welcome ([issues](https://github.com/Francesco149/recettear-mods/issues)).
+
 **Showcase video:** [watch](https://www.youtube.com/watch?v=Cw2M7eUKftc)
 (1 minute, every mod in the real game).
 

@@ -8,3 +8,17 @@ outside the repo (`~/Videos/`); outputs go to `~/Videos/showcase/` until the sho
 - `hirefresh.py SRC.MOV --cut long [--small]` — the uncut recording in real time (menus included, the mode labelled while the game is on screen), then the slow-motion three-way wipe → `hirefresh_long_60.mp4`. Both cuts carry the colour grade (`GRADE`: the phone footage is underexposed).
 - `showcase.py CLIPS_DIR HIREFRESH.MOV MUSIC.wav` — the showcase video (about 1 minute): title menu, widescreen live, Display Settings, the slow-motion high-refresh wipe (hirefresh.py's section), free camera, first person, the Wardrobe page + presets in the shop (2× inset), the developer overlay, end plate over gameplay. Captions are Pillow plates over the footage (no cards on black); music = the user's own `bgm/open.wav`. Output `showcase_1080p60.mp4` (YouTube), `showcase_discord.mp4` (720p60, under 20 MB), `showcase_readme.mp4` (720p60, under 10 MB: GitHub's README upload limit); `--copies` re-encodes the two small ones. **Making another showcase: [RECIPE.md](RECIPE.md)** (the bar, the capture pitfalls, the caption style).
 - `video/` — the clips: a tool mod (`plan.lua`: taps, Lua, animations, clips by tick) run on the Windows box by the loader's `tools/win_steam.py … --mods …,video --encode 60`: one BMP per tick (the game runs as slow as the disk; the clip stays 60 fps), encoded there to near-lossless mkv. `plan_overlay.lua` + `--grab N --alttab 5` records the overlay in real time off the desktop (its fps line must be the display's); cut the overlay stretch to `CLIPS_DIR/overlay_rt.mkv` and delete the grab (it shows the desktop before the game is in front).
+- **2nd showcase (2026-12-06)** — `showcase2.py OLD_PARTS CLIPS DECK MUSIC.wav [--preview] [--only SEG]`: the first
+  video's segments 01–09 reused as rendered, then Rebalance + QoL (settings page, deal line + banner, haggle, Near pin +
+  Tear's tip, morning reminder + autosave, trip time + news on the map, the Notebook, fusion + item stats, drop labels,
+  boss bar), the Steam Deck (the owner's phone recording `IMG_0123.MOV`, sound dropped, cut to `DECK/a.mkv` = from 3 s
+  and `b.mkv` = from 29 s) and an end plate with the "not played through a full run yet · feedback welcome" line.
+  Output `showcase2_1080p60.mp4` / `_discord` / `_readme` in `~/Videos/showcase/`.
+  Clips come from **wine**, not cutestation: `wine_cap.sh NAME PLAN --movie SCENARIO --pace turbo` replays an openrecet
+  scenario movie (or `--save SHA --lockstep`) with a `video/plan_*.lua` and dumps one BMP per tick at 1920×1080 (the
+  rebalance moments need game states only the recorded movies reach). Find the moments first with
+  `video.plan=plan_scout video.step=30` (a frame every 30 ticks) — the frames used: `plan_req.lua` (request deal f3540,
+  haggle f4090, Near pin + tip f5370), `plan_olp.lua` (day-19 reminder f4985), `plan_town.lua`, `plan_fus.lua`,
+  `plan_shop.lua` (the ledger after the session), `plan_dun.lua` (dungeon1-charme drops f59540, boss bar f64940; from the
+  loader's `tests/lua/dungeon_hud.lua`), `plan_settings.lua` (save `64d43650865f`, `SIMDEF=0`).
+

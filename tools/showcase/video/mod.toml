@@ -17,3 +17,11 @@ description = "record every Nth tick (preview runs)"
 type = "string"
 default = "plan"
 description = "plan file (without .lua)"
+
+[config.start]
+type = "int"
+default = 0
+
+[config.stop]
+type = "int"
+default = 20000
