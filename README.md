@@ -13,7 +13,6 @@ video, every feature with pictures). **Early days:** tested in scripted runs and
 playthrough — feedback very welcome ([issues](https://github.com/Francesco149/recettear-mods/issues)).
 
 **Showcase video:** [watch](https://youtu.be/oPV54cz8YSQ)
-(1 minute, every mod in the real game).
 
 https://github.com/user-attachments/assets/b32bee5d-0752-4c6d-9e72-50bf0c960a50
 
