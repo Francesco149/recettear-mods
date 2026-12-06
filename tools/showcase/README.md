@@ -28,4 +28,6 @@ outside the repo (`~/Videos/`); outputs go to `~/Videos/showcase/` until the sho
   follow the game use `live(fn)` + `wait` / `wait_until` and `rec()`'s returned clip (move its `t1`).  One screenshot per
   tick: clips must not overlap (the later one loses its frames).  Toasts draw in the house / map passes only: a toast
   raised in another scene shows when the shop or the map is back — record from its first drawn tick.
+  Revision 3 (2026-12-06): `plan_retry.lua` (Boss Retry: `crown-slime-wipe --cut 36200`, `MODCFG="rebalance.boss_retry=true
+  rebalance.boss_bar=true"`; the crown slime's wipe, the box, Yes, the floor's fade + the boss intro) → segment `20b_rb_retry`.
 

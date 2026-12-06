@@ -126,6 +126,17 @@ def build(a):
     s.add(chip("mod · rebalance", "Boss Health Bar", "level and HP for the whole fight"), "br", 0.4, my=130)
     segs.append((s, c("CDUN_bossbar"), pieces([(0, a.boss_start, s.dur, 1.0, "")])))
 
+    # R10b — boss retry: the crown slime wipes the party, the box, Yes, the floor from its start (the fade, the intro)
+    s = Seg("20b_rb_retry", 0.0)
+    t1, t2 = a.wipe_len, a.wipe_len + a.load_len
+    s.dur = t2 + a.again_len
+    s.add(chip("mod · rebalance", "Boss Retry", "defeated on a boss floor: retry it from the start,\nwith the bag, HP and level you came in with"), "bl", 0.3, t1 - 0.1, my=40)
+    s.add(pill("Yes: the floor from its start, the boss and its intro too", size=28, fill=AMBER), "tl", t1 + 0.2, my=40, slide=0)
+    if a.load_speed != 1:
+        s.add(note(f"{a.load_speed:g}× speed"), "br", t1 + 0.2, t2 - 0.05, my=40)
+    segs.append((s, c("CRETRY_retry"), pieces([(0, a.wipe_start, a.wipe_len, 1.0, ""), (0, a.load_start, a.load_len, a.load_speed, ""),
+                                               (0, a.again_start, a.again_len, 1.0, "")])))
+
     # D1 — Steam Deck: Steam's Configuration Tool entry opens the mods screen
     s = Seg("21_deck_launcher", 5.9)
     s.add(chip("steam deck", "Steam Deck", "one install from Desktop Mode; in Game Mode the\nConfiguration Tool opens the mods screen"), "tl", 0.4, my=40)
@@ -181,6 +192,10 @@ def main():
     ap.add_argument("--fus-start", type=float, default=1.4)
     ap.add_argument("--drops-start", type=float, default=0.3); ap.add_argument("--drops-len", type=float, default=2.8)
     ap.add_argument("--boss-start", type=float, default=0.0); ap.add_argument("--boss-len", type=float, default=2.8)
+    ap.add_argument("--wipe-start", type=float, default=2.6); ap.add_argument("--wipe-len", type=float, default=4.4)
+    ap.add_argument("--load-start", type=float, default=7.0); ap.add_argument("--load-len", type=float, default=0.4)
+    ap.add_argument("--load-speed", type=float, default=1.0)
+    ap.add_argument("--again-start", type=float, default=7.4); ap.add_argument("--again-len", type=float, default=3.5)
     a = ap.parse_args()
     out = lambda n: os.path.join(a.outdir, n + ("_preview" if a.preview else "") + ".mp4")
     if a.copies:
