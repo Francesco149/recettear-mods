@@ -37,3 +37,6 @@ outside the repo (`~/Videos/`); outputs go to `~/Videos/showcase/` until the sho
   Heal its own `19b_rb_heal`; `plan_retry.lua` also records "plate" (the pinned stock plate, `20_rb_boss`) and waits
   for the reloaded boss's intro (AI 8) to end. `showcase2_site.mp4` for the Pages site.
 
+- `deck_reddit.py RML_DECK_DIR IMG_0165.MOV [-o OUT]` — both loaders' Steam Deck footage as one clean clip (owner
+  2026-12-06, Reddit): showcase2's 21/22 deck cuts then SotES's 13_deck, same cuts / speeds / grade / dissolves, no
+  chips or plates, no audio; 1080p60 → `~/Videos/showcase/deck_both_reddit.mp4` (~39 s, ~110 MB).
