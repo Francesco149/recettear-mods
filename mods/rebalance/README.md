@@ -60,15 +60,15 @@ voices. Nothing in the mod shows you the accepted price before you make an offer
 | Classic+ : customer ledger (pause menu → Customers), buying / selling banner | done (0.1.0) |
 | Classic+ : deal result line, deal history, trip time on the town map, order reminders | done (0.2.0) |
 | Classic+ : save protection | done (0.2.0) |
-| Classic+ : over-budget hint, news away from the shop, stats in the item box | done (next version) |
-| Classic+ : honest tutorial lines, drop labels, boss health bar | done (next version) |
-| Rebalanced: combo, late orders, scene skipping, companions | done (next version) |
-| Rebalanced: adventurers' gear (2.3), discard (2.7), window table fix (2.8), autosave (4.8) | done (next version) |
-| Rebalanced: fusion choice (2.6) | done (next version) |
-| Options: debt size (3.1), shorter expeditions (4.11) | done (next version) |
-| Options: Tear's extension (3.2), completion odds (4.10, enemy drops), bosses drop more (4.6) | done (next version) |
-| Dungeon features: insurance (4.5), quick heal (4.9), bosses drop more (4.6) | done (next version) |
-| Dungeon features: boss retry (4.4) | not started |
+| Classic+ : over-budget hint, news away from the shop, stats in the item box | done (0.3.0) |
+| Classic+ : honest tutorial lines, drop labels, boss health bar | done (0.3.0) |
+| Rebalanced: combo, late orders, scene skipping, companions | done (0.3.0) |
+| Rebalanced: adventurers' gear (2.3), discard (2.7), window table fix (2.8), autosave (4.8) | done (0.3.0) |
+| Rebalanced: fusion choice (2.6) | done (0.3.0) |
+| Options: debt size (3.1), shorter expeditions (4.11) | done (0.3.0) |
+| Options: Tear's extension (3.2), completion odds (4.10, enemy drops), bosses drop more (4.6) | done (0.3.0) |
+| Dungeon features: insurance (4.5), quick heal (4.9), bosses drop more (4.6) | done (0.3.0) |
+| Dungeon features: boss retry (4.4) | done (0.4.0, loader 0.5.0+) |
 
 Each step is published here as it lands, with the rows it adds.
 
@@ -157,6 +157,9 @@ Each step is published here as it lands, with the rows it adds.
 - **Dungeon Insurance** (option): a fee on the way into a dungeon (500 to 25,000 pix by dungeon). After a defeat you
   pick your items as usual, then your three most valuable other bag items come home too.
 - **Quick Heal** (option): in a dungeon, Button 4 eats the food in your bag that best fits the HP you are missing.
+- **Boss Retry** (option, 0.4.0, loader 0.5.0 or newer): defeated on a boss floor, the game asks "Retry this floor
+  from the start?" before the result screen. Yes: the floor starts again (the boss and its intro too) with the bag, HP,
+  SP, level and gear you came in with. No: the game's own defeat.
 - **Short Expeditions** (option): a dungeon run costs 1 period of the day instead of 2. The map's own box still says
   2; the trip line at the top of the map says the real cost.
 

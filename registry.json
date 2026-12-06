@@ -119,32 +119,32 @@
       ],
       "versions": [
         {
-          "version": "0.3.0",
+          "version": "0.4.0",
           "released": "2026-12-06",
-          "notes": "Needs loader 0.3.0. New QoL rows (on by default): saying No keeps your combo, late order pickups, an honest tutorial (the selling lesson's records plus first-time tips on a Tear card), skip scenes you've seen (loop 2+, hold Button 4 to watch), Recette and Tear shown / faded / hidden, drop labels, a boss health bar, no downgrades on adventurers' gear, discard at home, the window-table fix, debt size per game, an autosave in file 100 (never over your saves), news on the town map, item stats in the item box, an over-budget hint, customer faces in the ledger and orders. Balance options (off by default): Tear's extension, short expeditions, quick heal, dungeon insurance, completion odds for drops and chests, bosses drop more.",
+          "notes": "New option (off by default): Boss Retry. Defeated on a boss floor, the game asks \"Retry this floor from the start?\" before the result screen: Yes starts the floor again (the boss and its intro too) with the bag, HP, SP, level and gear you came in with; No is the game's own defeat. Boss Retry needs loader 0.5.0; everything else works on 0.3.0 and newer.",
           "min_loader": "0.3.0",
           "requires": {},
           "files": [
             {
               "kind": "download",
               "dest": "mods/rebalance/README.md",
-              "url": "https://raw.githubusercontent.com/Francesco149/recettear-mods/rebalance-0.3.0/mods/rebalance/README.md",
-              "sha256": "07b7f89e6865dcfa600bab5799efdebcde7bf1f64695726371b5a2f74d09f277",
-              "size": 14198
+              "url": "https://raw.githubusercontent.com/Francesco149/recettear-mods/rebalance-0.4.0/mods/rebalance/README.md",
+              "sha256": "c61542024a5cd63be559aef31b64f16d81cccc5f0d654aa3260a3824cb95ceb6",
+              "size": 14459
             },
             {
               "kind": "download",
               "dest": "mods/rebalance/init.lua",
-              "url": "https://raw.githubusercontent.com/Francesco149/recettear-mods/rebalance-0.3.0/mods/rebalance/init.lua",
-              "sha256": "5b1f62a01b928f89e85f7e0cb447979b1ac0c12af812b4daedb1dc6eec973984",
-              "size": 59269
+              "url": "https://raw.githubusercontent.com/Francesco149/recettear-mods/rebalance-0.4.0/mods/rebalance/init.lua",
+              "sha256": "35ca845b64379ecc7cd4348927a9afe8abed3d4f89e23d11e01f76bfe52c41ef",
+              "size": 61778
             },
             {
               "kind": "download",
               "dest": "mods/rebalance/mod.toml",
-              "url": "https://raw.githubusercontent.com/Francesco149/recettear-mods/rebalance-0.3.0/mods/rebalance/mod.toml",
-              "sha256": "848322fcde426b7c797fe7ca36e5d19e73657a2dfc47623d54c741f4fbff8395",
-              "size": 9132
+              "url": "https://raw.githubusercontent.com/Francesco149/recettear-mods/rebalance-0.4.0/mods/rebalance/mod.toml",
+              "sha256": "7579537cff30f0a94fe0f2461382a5805ddb4ea74b1fafacf887e830842b3f4a",
+              "size": 9403
             }
           ]
         }

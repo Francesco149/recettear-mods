@@ -972,6 +972,54 @@ D.on_leave(function(e)
   if #names > 0 then ui.toast("Insurance brought home: " .. table.concat(names, ", "), { id = "rebalance.ins", y = 120, ticks = 420, style = INS }) end
 end)
 
+-- 4.4 Boss retry (HD Edition): a defeat on a boss floor asks "Retry this floor?" before the result screen.  Yes = the
+-- floor again from its start (retail's own floor change to the same floor: the boss and its intro come back) with the
+-- bag, HP / SP, level, exp and gear it began with; No = the game's own defeat (Tear's line, the result screen, its keep
+-- rule).  The floor's start is snapshotted on its first tick in play; a retry keeps it (retry as often as you like).
+-- Needs loader API 1.19 (feature-detected).
+R.RETRY_ASK_AT = 90                                      -- floor-end tick: after the defeat voice (60), before 118
+local retry = { snap = nil, key = nil, box = nil, go = false }
+R.retry = retry
+mod.on_tick(function()
+  if not (cfg.get("boss_retry") and D.snapshot and ui.yes_no) then retry.snap = nil return end
+  if not D.here() then retry.snap, retry.key, retry.box, retry.go = nil, nil, nil, false return end
+  local kind, timer = D.floor_end()
+  local key = (D.id() or -1) * 1000 + (D.floor() or -1)
+  if retry.go then                                       -- the loader was busy: hold the defeat and ask again
+    D.hold_floor_end(R.RETRY_ASK_AT)
+    if D.reload_floor() then
+      retry.go = false
+      mod.log(("[retry] dungeon %d floor %d again"):format(D.id() or -1, (D.floor() or -1) + 1))
+    end
+    return
+  end
+  if kind == 0 and key ~= retry.key then               -- a new floor (a retry keeps its floor's snapshot)
+    retry.key, retry.box = key, nil
+    retry.snap = D.boss_floor() and D.snapshot() or nil
+    if retry.snap then mod.log(("[retry] floor start saved: dungeon %d floor %d, HP %d"):format(retry.snap.dungeon or -1, (retry.snap.floor or -1) + 1, retry.snap.hp or -1)) end
+  end
+  if kind ~= 1 or not retry.snap or retry.snap.floor ~= D.floor() or retry.box == false then return end
+  if retry.box == nil then
+    if timer < R.RETRY_ASK_AT or ui.yes_no_up() then return end
+    ui.yes_no("Retry this floor from the start?")
+    retry.box = true
+  end
+  D.hold_floor_end(R.RETRY_ASK_AT)
+  local yes = ui.yes_no_poll(mod.input.mask())
+  if yes == true then
+    D.restore(retry.snap)
+    R.retries = (R.retries or 0) + 1
+    retry.go, retry.box = true, nil
+    if D.reload_floor() then
+      retry.go = false
+      mod.log(("[retry] dungeon %d floor %d again"):format(D.id() or -1, (D.floor() or -1) + 1))
+    end
+  elseif yes == false then
+    retry.box = false
+    D.hold_floor_end(117)                                -- the game's own defeat from here
+  end
+end)
+
 -- 4.3: the boss's HP on boss floors, a bar at the top middle of the screen (retail's own plate only shows the last
 -- enemy hit, for 3 seconds).  Bar pieces from retail's ene_hp2.tga; one bar per boss alive (pairs, the golem's hands).
 local BOSS_LV = tk(12, 0xffffff, 0xffd0d0, 0x2a0000)
