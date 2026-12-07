@@ -10,14 +10,14 @@ target_games = ["recettear_steam_en_1108"]
 api = "1.20"
 
 [setup]
-version = "2"
+version = "3"
 # Fortune Summoners as the data source: the Special Edition (1381770) or the old English release (203510), first
 # found wins.  sotesd.dll (the art) is in both.  Neither found and sotes_dir unset = the mod stays off, no dialog.
 needs_steam_app = [1381770, 203510]
 needs_dir = ["sotes", "Fortune Summoners"]
 needs_marker = "sotesd.dll"
 needs_config = "sotes_dir"
-summary = "Finds your copy of Fortune Summoners: Secret of the Elemental Stone (Steam; the Special Edition or the original English release), reads its game files (sotes.exe or sotes_en.exe, sotesd.dll, sotesd_en.dll, sotesw.dll) and converts the sprites of the heroines and of 12 monsters and bosses, their portraits, spell effects, a few tile sheets and backgrounds into TGA pictures, and copies three music tracks. The result (about 110 MB) is written to the mod_data\\summoners folder beside the game. Nothing in Fortune Summoners' folder or in this game's files is changed, and nothing is sent anywhere."
+summary = "Finds your copy of Fortune Summoners: Secret of the Elemental Stone (Steam; the Special Edition or the original English release), reads its game files (sotes.exe or sotes_en.exe, sotesd.dll, sotesd_en.dll, sotesw.dll, sotesx_d2.dll) and converts the sprites of the heroines and of 12 monsters and bosses, their portraits, spell effects, a few tile sheets and backgrounds into TGA pictures, and copies three music tracks. The result (about 110 MB) is written to the mod_data\\summoners folder beside the game. Nothing in Fortune Summoners' folder or in this game's files is changed, and nothing is sent anywhere."
 
 [config.sotes_dir]
 type = "string"

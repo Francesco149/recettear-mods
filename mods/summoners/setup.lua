@@ -315,7 +315,7 @@ do
   end
 end
 local mods = { exe = exe }
-for k, n in pairs { d = 'sotesd.dll', den = 'sotesd_en.dll', w = 'sotesw.dll' } do
+for k, n in pairs { d = 'sotesd.dll', den = 'sotesd_en.dll', w = 'sotesw.dll', x2 = 'sotesx_d2.dll' } do
   local p = find_file(dir, { n })
   if p then mods[k] = open_pe(p) end
 end
@@ -464,6 +464,23 @@ for _, who in ipairs { 'arche', 'sana', 'stella', 'chiffon' } do
     end
   end
   man.portraits[who] = out
+  collectgarbage()
+end
+
+-- full-figure art (SE only: sotesx_d2.dll DATA 21003, 640×4320 = nine 640×480 panels of the bonus game's ending on
+-- magenta; panel 1 Sana, 2 Stella, 3 Arche).  Kept opaque: guests.lua keys the magenta with its anti-aliased fringe.
+if mods.x2 then
+  local img = decode(mods.x2:resource(21003) or '', 'none')
+  if img and img.w == 640 and img.h >= 480 * 4 then
+    for who, k in pairs { sana = 1, stella = 2, arche = 3 } do
+      local file = ('portraits/%s_full.tga'):format(who)
+      put(file, tga({ w = 640, h = 480, px = img.px + 640 * 480 * k }))
+      man.portraits[who] = man.portraits[who] or {}
+      man.portraits[who].full = { file = file, w = 640, h = 480, res = 21003, panel = k, key = 'magenta' }
+    end
+  else
+    mod.log('setup: sotesx_d2.dll 21003 is not the 640×4320 art sheet - framed busts instead')
+  end
   collectgarbage()
 end
 

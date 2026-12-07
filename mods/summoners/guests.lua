@@ -13,7 +13,7 @@ local D = not PREBUILD and mod.game.dungeons or nil
 local function step(f, what) if PREBUILD then PREBUILD(f, what) end end
 local DATA = mod.data_dir
 local CACHE = DATA .. 'cache\\'
-local CACHE_VERSION = 8           -- bump when a sprite / picture recipe below changes
+local CACHE_VERSION = 9           -- bump when a sprite / picture recipe below changes
 
 local function log(...) mod.log(...) end
 
@@ -80,8 +80,9 @@ local function sprite(name, ent, clips, opts)
     if #seq > 0 then anims[clip] = { frames = seq, hold = ids.hold } end
   end
   if #frames == 0 then log('summoners: no frames for ' .. name) return nil end
+  -- SotES frames face right; retail's sheets face left in the side banks (its leaf mirrors facings 0..4): flipped
   local def, err = S.pack(frames, anims, { atlas = CACHE .. name .. '.tga', scale = opts.scale or 100, map = opts.map,
-                                           flip = opts.flip })
+                                           flip = opts.flip ~= false })
   if not def then log('summoners: pack ' .. name .. ': ' .. tostring(err)) return nil end
   S.save(def, spr)
   fs.write(stamp, tostring(CACHE_VERSION))
@@ -139,14 +140,59 @@ local function cut_panel(img)
   end
   return img
 end
+-- the guild standee (retail's st_*.tga: 512×512, drawn magnified: head + chest show; Louie's head top y 57, ~70 px tall).  The SE
+-- has full-figure art (setup: portraits[who].full, magenta-keyed with an anti-aliased fringe): keyed, de-spilled, scaled
+-- (bilinear) and placed by the head.  Without it (old EN) the bust, smaller, on its own beige card with a frame.
+local FULL_SCALE = { arche = 0.95, sana = 0.78, stella = 0.8 }
+local function keyed_full(img)
+  local px = img.px
+  for i = 0, img.w * img.h - 1 do
+    local o = 4 * i
+    local r, g, b = px[o], px[o + 1], px[o + 2]
+    local spill = math.min(r, b) - g                  -- how magenta the pixel is
+    if spill > 30 then
+      px[o + 3] = math.max(0, 255 - (spill - 30) * 3)
+    end
+    if spill > 0 and px[o + 3] > 0 then
+      local h = math.floor(spill / 2)
+      px[o], px[o + 2] = math.max(0, r - h), math.max(0, b - h)
+    end
+  end
+  return img
+end
 local function standee(who, i)
   local out = CACHE .. 'st_' .. who .. '.tga'
   if fs.read(CACHE .. 'st_' .. who .. '.v') == tostring(CACHE_VERSION) and fs.exists(out) then return out end
-  local b = bust(who, i)
-  if not b then return nil end
-  local big = cut_panel(b:crop(0, 0, b.w, b.h)):scale(b.w * 2, b.h * 2)
   local canvas = image.new(512, 512)
-  canvas:blit(big, 0, 0, big.w, big.h, 20, 512 - big.h, true)
+  local P = M.portraits[who]
+  local full = P and P.full and sheet(P.full.file)
+  if full then
+    local img = keyed_full(full:crop(0, 0, full.w, full.h))
+    local x0, y0 = img:bounds(128)
+    if not x0 then return nil end
+    local hx0, hx1 = img.w, -1                        -- the head: the opaque columns of the figure's top 50 rows
+    for y = y0, math.min(img.h - 1, y0 + 49) do for x = 0, img.w - 1 do
+      if img.px[4 * (y * img.w + x) + 3] >= 128 then hx0 = math.min(hx0, x); hx1 = math.max(hx1, x) end
+    end end
+    local s = FULL_SCALE[who] or 1.1
+    local big = img:scale(math.floor(img.w * s), math.floor(img.h * s), { filter = 'linear' })
+    local dx, dy = math.floor(160 - (hx0 + hx1) / 2 * s), math.floor(78 - y0 * s)
+    local sx, sy = math.max(0, -dx), math.max(0, -dy)
+    canvas:blit(big, sx, sy, math.min(big.w - sx, 512 - math.max(dx, 0)), math.min(big.h - sy, 512 - math.max(dy, 0)),
+                math.max(dx, 0), math.max(dy, 0), false)
+  else
+    local b = bust(who, i)
+    if not b then return nil end
+    local card = b:crop(0, 0, b.w, b.h)                                -- 160×176 as drawn in SotES, panel kept
+    local x, y = 150 - card.w / 2, 50
+    for yy = y - 6, y + card.h + 5 do for xx = x - 6, x + card.w + 5 do        -- the frame: dark brown, a cream line
+      local e = math.min(xx - (x - 6), (x + card.w + 5) - xx, yy - (y - 6), (y + card.h + 5) - yy)
+      if e < 6 then
+        if e == 3 then canvas:set(xx, yy, 246, 232, 200, 255) else canvas:set(xx, yy, 86, 52, 28, 255) end
+      end
+    end end
+    canvas:blit(card, 0, 0, card.w, card.h, x, y, false)
+  end
   fs.write(out, canvas:tga())
   fs.write(CACHE .. 'st_' .. who .. '.v', tostring(CACHE_VERSION))
   return out
@@ -154,20 +200,31 @@ end
 
 -- the dungeon HUD's round face (bmp/hpmp_base.tga: base k's circle centred at (40 + 80·(k % 6), 392 + 80·⌊k / 6⌋),
 -- radius ≈ 34) → a copy of retail's picture with the guest's round SotES face icon in it, made from the user's files
-local function hud_face(who, base)
+local FACE = { arche = { 12, 14, 136 }, stella = { 12, 16, 136 }, sana = { 12, 18, 136 } }   -- bust crop: x, y, size
+local function hud_face(who, base, i)
   local out = CACHE .. 'hud_' .. who .. '.tga'
   if fs.read(CACHE .. 'hud_' .. who .. '.v') == tostring(CACHE_VERSION) and fs.exists(out) then return out end
   local raw = mod.assets.extract('bmp/hpmp_base.tga')
   local hud = raw and image.decode(raw)
-  local P = M.portraits[who]
-  local ic = P and P.icons and P.icons[1] and sheet(P.icons[1].file)
-  if not hud or not ic then return nil end
-  local face = ic:crop(0, 0, 96, 96):scale(68, 68)
+  local b = bust(who, i)
+  if not hud or not b then return nil end
+  -- from the 160×176 bust (painted, not the pixel-art icon), its beige panel cut away, area-averaged down to 70 px
+  local c = FACE[who] or { 12, 14, 136 }
+  local face = cut_panel(b:crop(0, 0, b.w, b.h)):crop(c[1], c[2], c[3], c[3]):scale(70, 70)
   local cx, cy = 40 + 80 * (base % 6), 392 + 80 * math.floor(base / 6)
-  for y = cy - 36, cy + 36 do for x = cx - 36, cx + 36 do
-    if (x - cx) ^ 2 + (y - cy) ^ 2 <= 34 ^ 2 then hud:set(x, y, 0, 0, 0, 0) end
+  local R = 35
+  for y = cy - 37, cy + 37 do for x = cx - 37, cx + 37 do
+    if (x - cx) ^ 2 + (y - cy) ^ 2 <= (R + 1) ^ 2 then hud:set(x, y, 0, 0, 0, 0) end
   end end
-  hud:blit(face, 0, 0, 68, 68, cx - 34, cy - 34, true)
+  for y = 0, 69 do for x = 0, 69 do                   -- the circle's edge anti-aliased (4×4 samples)
+    local n = 0
+    for sy = 0, 3 do for sx = 0, 3 do
+      local dx, dy = x + (sx + 0.5) / 4 - R, y + (sy + 0.5) / 4 - R
+      if dx * dx + dy * dy <= R * R then n = n + 1 end
+    end end
+    local r, g, bb, a = face:get(x, y)
+    if n > 0 and a > 0 then hud:set(cx - R + x, cy - R + y, r, g, bb, math.floor(a * n / 16)) end
+  end end
   fs.write(out, hud:tga())
   fs.write(CACHE .. 'hud_' .. who .. '.v', tostring(CACHE_VERSION))
   return out
@@ -203,11 +260,11 @@ local GIRLS = {
 local added = {}
 for who, g in pairs(GIRLS) do
   if M.entities[g.ent] then
-    local def = sprite(who, g.ent, g.clips, { scale = g.scale, map = g.map, flip = false, sheet = g.sheet })
+    local def = sprite(who, g.ent, g.clips, { scale = g.scale, map = g.map, sheet = g.sheet })
     step(0.1 + 0.1 * #added, 'Guests: ' .. g.name)
     local def_ = { id = who, base = g.base, name = g.name, title = g.title, profile = g.profile,
                    portrait = standee(who, g.bust), sprite = def, stats = g.stats, fee = g.fee,
-                   textures = { ['bmp/hpmp_base.tga'] = hud_face(who, g.base) } }
+                   textures = { ['bmp/hpmp_base.tga'] = hud_face(who, g.base, g.bust) } }
     local ok, err = true, nil
     if A then ok, err = A.add(def_) end
     if ok then added[#added + 1] = who else log('summoners: ' .. who .. ': ' .. tostring(err)) end
