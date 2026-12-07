@@ -85,7 +85,7 @@ def prep(a):
         Image.fromarray(arr.astype(np.uint8)).convert("RGB").save(os.path.join(a.out, "in", f"{k}_mask.png"))
         p = picture(a.src, sc)
         p.save(os.path.join(a.out, "in", f"{k}_orig.png"))
-        big = edge_fixed(p, sc.get("inset", 0)).resize((PW, CH), Image.LANCZOS)
+        big = edge_fixed(p, sc.get("edge_fix", sc.get("inset", 0))).resize((PW, CH), Image.LANCZOS)
         c = Image.new("RGB", (CW, CH), (128, 128, 128))
         c.paste(big, (x0, 0))
         c.save(os.path.join(a.out, "in", f"{k}_canvas.png"))
@@ -244,6 +244,34 @@ def match_grain(wide_im, orig_im, sw_px=SW, seed=42):
     return Image.fromarray(out.astype(np.uint8))
 
 
+def feather(g, sw, ins, sc_k=1.0):
+    """a feathered seam (scene "feather": true, with "inset"): the strips' inset part fades in over the picture's edge
+    (alpha 0 → 255, full 2 texels before the edge: the picture's outermost texel is filtered against its transparent
+    texture border), and the strips' own step at the picture edge (the model's edge glow / dip) is removed, decaying
+    outward.  The cut becomes a short crossfade: small geometry offsets (aluet's molding) and border glows vanish.
+    Returns (RGB image, alpha "L" image) of the whole wide picture (only the strips are cut from it)."""
+    a = np.asarray(g, dtype=np.float32).copy()
+    H, W = a.shape[:2]
+    k = round(ins * sc_k)
+    band = max(2, round(2 * sc_k))
+    for side in (0, 1):
+        if side == 0:   # left strip: columns [0, sw); the picture edge at sw - k, the inset inside it
+            e = sw - k
+            d = a[:, e:e + band].mean(1) - a[:, e - band:e].mean(1)
+            u = laplace_extend_1d(d, e, decay=40.0 * sc_k, pre_sigma=2.0, max_delta=14.0)
+            a[:, :e] += u[:, ::-1]
+        else:
+            e = W - sw + k
+            d = a[:, e - band:e].mean(1) - a[:, e:e + band].mean(1)
+            u = laplace_extend_1d(d, W - e, decay=40.0 * sc_k, pre_sigma=2.0, max_delta=14.0)
+            a[:, e:] += u
+    ramp = np.clip((np.arange(k) + 0.5) / max(1, k - 2 * sc_k), 0, 1) * 255
+    al = np.full((H, W), 255.0, dtype=np.float32)
+    al[:, sw - k:sw] = ramp[::-1][None, :]
+    al[:, W - sw:W - sw + k] = ramp[None, :]
+    return (Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)), Image.fromarray(al.astype(np.uint8)))
+
+
 def stitch(a):
     os.makedirs(os.path.join(a.out, "wide"), exist_ok=True)
     rows = {}
@@ -334,12 +362,18 @@ def export(a):
             if ins:
                 o = o.crop((ins, 0, o.width - ins, o.height))
             g = harmonize(g, o, sw_px=sw)
+        alpha = None
+        if sc[k].get("feather") and ins:
+            g, alpha = feather(g, sw, ins, sc_k)
         if sc[k].get("grain") and os.path.exists(orig_p):
             g = match_grain(g, Image.open(orig_p).convert("RGB"), sw_px=sw)
         stem = os.path.splitext(os.path.basename(sc[k]["file"]))[0]
-        ext = "jpg" if a.jpg else "png"   # strips are opaque: JPEG q92 (retail's D3DX reads it) is ~1/4 the size
+        ext = "jpg" if a.jpg and alpha is None else "png"   # opaque strips: JPEG q92 (retail's D3DX reads it), ~1/4 the size
         q = 95 if sc[k].get("grain") else 92
         kw = {"quality": q, "subsampling": 0} if a.jpg else {"optimize": True}
+        if alpha is not None:
+            kw = {"optimize": True}
+            g = g.convert("RGBA"); g.putalpha(alpha)
         g.crop((0, 0, sw, H)).save(os.path.join(dst, f"{stem}_L.{ext}"), **kw)
         g.crop((W - sw, 0, W, H)).save(os.path.join(dst, f"{stem}_R.{ext}"), **kw)
         rect = sc[k].get("rect")
