@@ -25,7 +25,14 @@ DifferentialDiffusion), so the picture's own pixels anchor the seam; `*_free` le
 | Z-Image Turbo / Krea 2 masked inpaint (t2i, no reference) | different style, hard seams |
 | Qwen-Edit + TextureInpaintAndOutpaint LoRA | no better than plain masked |
 
-Variants: evening / indoor-night / map variants are *derived* from the day picture (colour LUT on the day sides +
-H3 masked relight at denoise 0.75: same buildings at every time of day); outdoor nights (plaza, terrace) are
-generated on their own (the derivation kept day clouds as pale blobs). `sougen` is skipped (its white frame is part
-of the original). Picks: `picks.txt`.
+## Round 2026-12-07 v2 (seam methodology refinement)
+
+Root causes fixed from Round 1:
+- **Exact 16-aligned geometry (`geom()`)**: `title` (`640×840`) previously used `1376×1024` (`PW=780, x0=298`), which was misaligned to the 16× latent grid and shifted both strips by 2.56 native px (~5+ px at 2520×1080) on resize. Fixed to `1344×1008` (`PW=768, x0=288`, exact `1.2×` scale).
+- **Hard outward-only mask (`FEATHER=0`)**: Masking `0` strictly inside `[x0, x0+PW)` prevents diffusion from overwriting the outer 32 px of the original image before the hard in-game cut.
+- **Blurred edge-replicated canvas (`_canvas_pad.png`)**: Replaces flat `(128,128,128)` grey padding, which contaminated the VAE encoder's receptive field across `x0` (and avoids mirrored-object echoes from flip padding).
+- **Boundary-anchored VAE tone harmonization (`--harmonize`)**: Measures pure VAE roundtrip drift `orig - gen_center` right inside the seam and smoothly decays the offset outward (`exp(-d/64)`), eliminating 1–5 RGB tint/brightness steps with zero edge smearing.
+- **`gameover`**: Pure solid `#000000` strips (`solid_black__s0`, seam `0.00`) instead of AI outpainting.
+- **FLUX.1-Fill-dev benchmark**: Tested `flux1-fill-dev-Q6_K.gguf` via `InpaintModelConditioning` on 7 scenes; hallucinated extra characters/mini-rooms/watermarks on anime backgrounds, losing cleanly to `Qwen-Image-Edit-2511` + edge-pad. `soto` and `yoru` keep H3-Image (which painted the right-side shop wall/window cleanly) with `--harmonize`.
+
+Export command: `run.py export /mnt/ephemeral/rml-hd/wb2 --pick picks.txt --scale 0 --jpg --harmonize --dest ../../mods/wide-backgrounds/strips`.

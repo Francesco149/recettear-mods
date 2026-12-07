@@ -26,18 +26,26 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 COMFY = "/opt/src/nix-lab/research/local-gen/comfy.py"
 SW = 240                              # native strip width (texels): 21:9 beside a 480-row view
-FEATHER = 32                          # mask overlap into the picture (canvas px)
+FEATHER = 0                           # 0 = mask strictly outside [x0, x0+PW) so original edge pixels stay locked
 
 
 def geom(sc):
     """canvas (CW × CH, the picture PW wide at x0) and native (NW × NH, the picture PW0 wide) sizes of a scene.
-    640×480 pictures: 1792×768 / 1120×480; taller ones (the title's 640×840) get a 1024-row canvas."""
+    All canvas dimensions and x0 are exact multiples of 16 with exact scale ratio (x0 / CW == SW / NW):
+    640×480 → 1792×768 (k=1.6, PW=1024, x0=384); 640×840 (title) → 1344×1008 (k=1.2, PW=768, x0=288)."""
     x, y, w, h = sc.get("rect", [0, 0, 640, 480])
-    CH = 768 if h <= 600 else 1024
-    k = CH / h
-    PW, side = round(w * k), round(SW * k)
-    CW = -(-(PW + 2 * side) // 16) * 16
-    return {"CW": CW, "CH": CH, "PW": PW, "x0": (CW - PW) // 2, "NW": w + 2 * SW, "NH": h, "PW0": w}
+    if w == 640 and h == 480:
+        CW, CH, PW, x0 = 1792, 768, 1024, 384
+    elif w == 640 and h == 840:
+        CW, CH, PW, x0 = 1344, 1008, 768, 288
+    else:
+        CH = 768 if h <= 600 else 1008
+        k = CH / h
+        PW = round(w * k / 16) * 16
+        side = round(SW * (PW / w) / 16) * 16
+        CW = PW + 2 * side
+        x0 = side
+    return {"CW": CW, "CH": CH, "PW": PW, "x0": x0, "NW": w + 2 * SW, "NH": h, "PW0": w}
 
 
 def scenes():
@@ -70,6 +78,13 @@ def prep(a):
         c = Image.new("RGB", (CW, CH), (128, 128, 128))
         c.paste(big, (x0, 0))
         c.save(os.path.join(a.out, "in", f"{k}_canvas.png"))
+        # Edge-replicated + blurred canvas (zero grey-border VAE contamination at x0, zero mirrored objects)
+        ba = np.asarray(big)
+        pad_l = np.repeat(ba[:, :1], x0, axis=1)
+        pad_r = np.repeat(ba[:, -1:], CW - x0 - PW, axis=1)
+        cp = Image.fromarray(np.concatenate([pad_l, ba, pad_r], axis=1)).filter(ImageFilter.GaussianBlur(16))
+        cp.paste(big, (x0, 0))
+        cp.save(os.path.join(a.out, "in", f"{k}_canvas_pad.png"))
     print("prepped", len(scenes()), "scenes")
 
 
@@ -95,7 +110,7 @@ def gen(a):
         if os.path.exists(dest) and not a.force:
             continue
         canvas = os.path.join(a.out, "in", f"{k}_canvas{a.canvas or ''}.png")
-        tmpl = T2I if a.wf.startswith(("zimage", "krea2")) else PROMPT
+        tmpl = T2I if a.wf.startswith(("zimage", "krea2", "flux_fill")) else PROMPT
         if a.prompt:
             tmpl = a.prompt
         cmd = [sys.executable, COMFY, "--box", a.box, "run", wf, "-u", f"image={canvas}",
@@ -133,16 +148,106 @@ def seam_score(wide, orig):
     return round(float(max(left, right) / max(natural, 1.0)), 2)
 
 
+def laplace_extend_1d(delta, sw, decay=90.0, pre_sigma=2.0, max_delta=14.0):
+    """Exact 2D Laplace harmonic extension u(d, y) into a strip of width sw:
+    u_hat(d, k_y) = delta_hat(k_y) * exp(-|k_y| * d) * exp(-d / decay).
+    High vertical frequencies (roofs, trees, moldings) decay in a few pixels -> ZERO horizontal streaks;
+    low vertical frequencies (global/gradual tone/tint drift) decay smoothly over `decay` pixels."""
+    from scipy.ndimage import gaussian_filter1d
+    d0 = np.clip(gaussian_filter1d(delta, sigma=pre_sigma, axis=0), -max_delta, max_delta)
+    H = d0.shape[0]
+    # Reflect-pad vertically to eliminate wrap-around at top/bottom edges
+    padded = np.concatenate([d0, d0[::-1]], axis=0)
+    N = padded.shape[0]
+    ky = 2.0 * np.pi * np.abs(np.fft.rfftfreq(N)).astype(np.float32)  # (N//2+1,)
+    spec = np.fft.rfft(padded, axis=0)  # (N//2+1, 3)
+    ds = np.arange(sw, dtype=np.float32)  # 0 at seam, sw-1 at outer edge
+    # atten: (N//2+1, sw)
+    atten = np.exp(-(ky[:, None] + 1.0 / decay) * ds[None, :])
+    # Compute inverse FFT per channel -> (N, sw, 3)
+    out = np.zeros((H, sw, 3), dtype=np.float32)
+    for c in range(3):
+        u_pad = np.fft.irfft(spec[:, c:c + 1] * atten, n=N, axis=0)
+        out[:, :, c] = u_pad[:H, :]
+    return out
+
+
+def harmonize(gen_im, orig_im, sw_px=None, decay=90.0, sigma_y=12.0, max_delta=14.0):
+    """Cancel VAE/model tone drift at the hard seams using exact 2D Laplace harmonic decay (zero horizontal streaks)."""
+    g = np.asarray(gen_im, dtype=np.float32)
+    h, w = g.shape[:2]
+    sw = sw_px if sw_px is not None else SW
+    o = np.asarray(orig_im.resize((w - 2 * sw, h), Image.LANCZOS) if orig_im.height != h else orig_im, dtype=np.float32)
+    ow = o.shape[1]
+    out = g.copy()
+    band = max(2, round(3 * h / 480))
+    dec = decay * (h / 480)
+    pre_sig = 3.0 * (h / 480)
+
+    # Pass 1: pure VAE roundtrip drift (orig_edge - gen_center_edge)
+    d_left = (o[:, :band] - g[:, sw:sw + band]).mean(axis=1)
+    u_l = laplace_extend_1d(d_left, sw, decay=dec, pre_sigma=pre_sig, max_delta=max_delta)
+    out[:, :sw] = np.clip(g[:, :sw] + u_l[:, ::-1, :], 0, 255)
+
+    d_right = (o[:, -band:] - g[:, sw + ow - band:sw + ow]).mean(axis=1)
+    u_r = laplace_extend_1d(d_right, sw, decay=dec, pre_sigma=pre_sig, max_delta=max_delta)
+    out[:, sw + ow:] = np.clip(g[:, sw + ow:] + u_r, 0, 255)
+
+    out[:, sw:sw + ow] = o
+
+    # Pass 2: residual boundary step directly across the hard cut, extended harmonically in 2D
+    el = o[:, :band].mean(axis=1) - out[:, sw - band:sw].mean(axis=1)
+    u_l2 = laplace_extend_1d(el, sw, decay=dec, pre_sigma=pre_sig, max_delta=10.0)
+    out[:, :sw] = np.clip(out[:, :sw] + u_l2[:, ::-1, :], 0, 255)
+
+    er = o[:, -band:].mean(axis=1) - out[:, sw + ow:sw + ow + band].mean(axis=1)
+    u_r2 = laplace_extend_1d(er, sw, decay=dec, pre_sigma=pre_sig, max_delta=10.0)
+    out[:, sw + ow:] = np.clip(out[:, sw + ow:] + u_r2, 0, 255)
+
+    return Image.fromarray(out.astype(np.uint8))
+
+
+def match_grain(wide_im, orig_im, sw_px=SW, seed=42):
+    """Match stock high-frequency monochrome/RGB paper grain on the side strips (at native texel pitch)."""
+    from scipy.ndimage import gaussian_filter
+    w = np.asarray(wide_im, dtype=np.float32)
+    o = np.asarray(orig_im, dtype=np.float32)
+    nh, nw = w.shape[:2]
+    ow = nw - 2 * sw_px
+    # Measure high-pass covariance on a smooth region near the left edge (river/sky) of orig vs left strip
+    y0, y1 = min(100, nh // 6), min(228, nh // 2)
+    p_o = o[y0:y1, 10:min(138, ow)]
+    p_g = w[y0:y1, max(0, sw_px - 138):max(10, sw_px - 10)]
+    hp_o = p_o - gaussian_filter(p_o, sigma=(1.5, 1.5, 0))
+    hp_g = p_g - gaussian_filter(p_g, sigma=(1.5, 1.5, 0))
+    cov_add = np.cov(hp_o.reshape(-1, 3).T) - np.cov(hp_g.reshape(-1, 3).T)
+    eigvals, eigvecs = np.linalg.eigh(cov_add)
+    L = eigvecs @ np.diag(np.sqrt(np.maximum(eigvals, 0.0)))
+    rng = np.random.default_rng(seed)
+    n = gaussian_filter(rng.standard_normal((nh, nw, 3)).astype(np.float32), sigma=(0.35, 0.42, 0))
+    n /= n.std(axis=(0, 1), keepdims=True)
+    grain = n @ L.T
+    out = w.copy()
+    out[:, :sw_px] = np.clip(out[:, :sw_px] + grain[:, :sw_px], 0, 255)
+    out[:, sw_px + ow:] = np.clip(out[:, sw_px + ow:] + grain[:, sw_px + ow:], 0, 255)
+    return Image.fromarray(out.astype(np.uint8))
+
+
 def stitch(a):
     os.makedirs(os.path.join(a.out, "wide"), exist_ok=True)
     rows = {}
     for g in sorted(glob.glob(os.path.join(a.out, "gen", "*.png"))):
         k, tag, seed = os.path.basename(g)[:-4].split("__")
-        orig = Image.open(os.path.join(a.out, "in", f"{k}_orig.png"))
+        orig = Image.open(os.path.join(a.out, "in", f"{k}_orig.png")).convert("RGB")
         gm = geom(scenes()[k])
         small = Image.open(g).convert("RGB").resize((gm["NW"], gm["NH"]), Image.LANCZOS)
-        wide = small.copy()
-        wide.paste(orig, (SW, 0))
+        if a.harmonize:
+            wide = harmonize(small, orig)
+        else:
+            wide = small.copy()
+            wide.paste(orig, (SW, 0))
+        if scenes()[k].get("grain"):
+            wide = match_grain(wide, orig, sw_px=SW)
         wide.save(os.path.join(a.out, "wide", f"{k}__{tag}__{seed}.png"))
         rows[f"{k}__{tag}__{seed}"] = seam_score(wide, orig)
     with open(os.path.join(a.out, "seams.json"), "w") as f:
@@ -203,13 +308,23 @@ def export(a):
             continue
         g = Image.open(f).convert("RGB")
         gm = geom(sc[k])
-        sc_k = a.scale if a.scale > 0 else gm["CH"] / gm["NH"]   # 0 = the generation's own resolution
+        # Grained scenes (e.g. title) export at 1.0x native texel scale so grain pitch matches the stock texture 1:1
+        if sc[k].get("grain"):
+            sc_k = 1.0
+        else:
+            sc_k = a.scale if a.scale > 0 else gm["CH"] / gm["NH"]   # 0 = the generation's own resolution
         W, H = round(gm["NW"] * sc_k), round(gm["NH"] * sc_k)
         g = g.resize((W, H), Image.LANCZOS)
         sw = round(SW * sc_k)
+        orig_p = os.path.join(a.out, "in", f"{k}_orig.png")
+        if a.harmonize and os.path.exists(orig_p):
+            g = harmonize(g, Image.open(orig_p).convert("RGB"), sw_px=sw)
+        if sc[k].get("grain") and os.path.exists(orig_p):
+            g = match_grain(g, Image.open(orig_p).convert("RGB"), sw_px=sw)
         stem = os.path.splitext(os.path.basename(sc[k]["file"]))[0]
         ext = "jpg" if a.jpg else "png"   # strips are opaque: JPEG q92 (retail's D3DX reads it) is ~1/4 the size
-        kw = {"quality": 92, "subsampling": 0} if a.jpg else {"optimize": True}
+        q = 95 if sc[k].get("grain") else 92
+        kw = {"quality": q, "subsampling": 0} if a.jpg else {"optimize": True}
         g.crop((0, 0, sw, H)).save(os.path.join(dst, f"{stem}_L.{ext}"), **kw)
         g.crop((W - sw, 0, W, H)).save(os.path.join(dst, f"{stem}_R.{ext}"), **kw)
         rect = sc[k].get("rect")
@@ -263,11 +378,11 @@ def main():
     g.add_argument("--canvas", help="canvas suffix (derive: _from)")
     dv = sub.add_parser("derive"); dv.add_argument("out"); dv.add_argument("pairs", help="variant=base,... (e.g. hiro2=hiro1)")
     dv.add_argument("--tag", default="h3img_mask__s1")
-    s = sub.add_parser("stitch"); s.add_argument("out")
+    s = sub.add_parser("stitch"); s.add_argument("out"); s.add_argument("--harmonize", action="store_true")
     h = sub.add_parser("sheet"); h.add_argument("out"); h.add_argument("--only")
     x = sub.add_parser("export"); x.add_argument("out"); x.add_argument("--tag", default="qedit_mask__s1")
     x.add_argument("--pick", help="scene=tag__sN,... overrides"); x.add_argument("--scale", type=float, default=1.0); x.add_argument("--dest")
-    x.add_argument("--jpg", action="store_true")
+    x.add_argument("--jpg", action="store_true"); x.add_argument("--harmonize", action="store_true")
     a = ap.parse_args()
     {"prep": prep, "gen": gen, "stitch": stitch, "sheet": sheet, "export": export, "derive": derive}[a.cmd](a)
 

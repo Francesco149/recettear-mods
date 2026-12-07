@@ -60,10 +60,10 @@ def qedit(masked, lora=None, steps=4):
         g["13"] = node("EmptySD3LatentImage", width="{{width}}", height="{{height}}", batch_size=1)
         lat = ["13", 0]
     g["14"] = node("KSampler", model=model, positive=["11", 0], negative=["12", 0], latent_image=lat, seed="{{seed}}",
-                   steps=steps, cfg=1.0, sampler_name="euler", scheduler="simple", denoise=1.0)
+                   steps="{{steps}}", cfg=1.0, sampler_name="euler", scheduler="simple", denoise="{{denoise}}")
     g["15"] = node("VAEDecode", samples=["14", 0], vae=["6", 0])
     g["16"] = node("SaveImage", images=["15", 0], filename_prefix="{{prefix}}")
-    g["_params"] = {"unet": "qwen-image-edit-2511-Q5_K_S.gguf", "seed": 1, "prefix": "widebg/qedit", "lora_strength": 1.0}
+    g["_params"] = {"unet": "qwen-image-edit-2511-Q5_K_S.gguf", "seed": 1, "steps": steps, "prefix": "widebg/qedit", "lora_strength": 1.0, "denoise": 1.0}
     return g
 
 
@@ -146,6 +146,32 @@ def t2i_inpaint(kind, steps=8):
     return g
 
 
+def flux_fill(steps=24, guidance=30.0):
+    """FLUX.1-Fill-dev native 384-channel inpainting/outpainting via InpaintModelConditioning."""
+    g = {
+        "1": node("UnetLoaderGGUF", unet_name="{{unet}}"),
+        "2": node("DualCLIPLoader", clip_name1="clip_l.safetensors",
+                  clip_name2="t5xxl_fp8_e4m3fn_scaled.safetensors", type="flux", device="default"),
+        "3": node("VAELoader", vae_name="ae.safetensors"),
+        "4": node("LoadImage", image="{{image}}"),
+        "5": node("LoadImage", image="{{mask}}"),
+        "6": node("ImageToMask", image=["5", 0], channel="red"),
+        "7": node("CLIPTextEncode", clip=["2", 0], text=PROMPT),
+        "8": node("FluxGuidance", conditioning=["7", 0], guidance="{{guidance}}"),
+        "9": node("ConditioningZeroOut", conditioning=["7", 0]),
+        "10": node("InpaintModelConditioning", positive=["8", 0], negative=["9", 0], vae=["3", 0],
+                   pixels=["4", 0], mask=["6", 0], noise_mask=True),
+        "11": node("KSampler", model=["1", 0], positive=["10", 0], negative=["10", 1], latent_image=["10", 2],
+                   seed="{{seed}}", steps="{{steps}}", cfg=1.0, sampler_name="euler", scheduler="normal",
+                   denoise="{{denoise}}"),
+        "12": node("VAEDecode", samples=["11", 0], vae=["3", 0]),
+        "13": node("SaveImage", images=["12", 0], filename_prefix="{{prefix}}"),
+    }
+    g["_params"] = {"unet": "flux1-fill-dev-Q6_K.gguf", "seed": 1, "steps": steps, "guidance": guidance,
+                    "denoise": 1.0, "prefix": "widebg/flux_fill"}
+    return g
+
+
 ALL = {
     "qedit_free": lambda: qedit(False),
     "qedit_mask": lambda: qedit(True),
@@ -156,6 +182,7 @@ ALL = {
     "h3img_mask": lambda: h3img(True),
     "zimage_mask": lambda: t2i_inpaint("zimage"),
     "krea2_mask": lambda: t2i_inpaint("krea2"),
+    "flux_fill_mask": lambda: flux_fill(),
 }
 
 if __name__ == "__main__":
