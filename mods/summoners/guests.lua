@@ -13,7 +13,7 @@ local D = not PREBUILD and mod.game.dungeons or nil
 local function step(f, what) if PREBUILD then PREBUILD(f, what) end end
 local DATA = mod.data_dir
 local CACHE = DATA .. 'cache\\'
-local CACHE_VERSION = 9           -- bump when a sprite / picture recipe below changes
+local CACHE_VERSION = 10          -- bump when a sprite / picture recipe below changes
 
 local function log(...) mod.log(...) end
 
@@ -201,7 +201,7 @@ end
 -- the dungeon HUD's round face (bmp/hpmp_base.tga: base k's circle centred at (40 + 80·(k % 6), 392 + 80·⌊k / 6⌋),
 -- radius ≈ 34) → a copy of retail's picture with the guest's round SotES face icon in it, made from the user's files
 local FACE = { arche = { 12, 14, 136 }, stella = { 12, 16, 136 }, sana = { 12, 18, 136 } }   -- bust crop: x, y, size
-local function hud_face(who, base, i)
+local function hud_face(who, base, i, donor)
   local out = CACHE .. 'hud_' .. who .. '.tga'
   if fs.read(CACHE .. 'hud_' .. who .. '.v') == tostring(CACHE_VERSION) and fs.exists(out) then return out end
   local raw = mod.assets.extract('bmp/hpmp_base.tga')
@@ -225,9 +225,103 @@ local function hud_face(who, base, i)
     local r, g, bb, a = face:get(x, y)
     if n > 0 and a > 0 then hud:set(cx - R + x, cy - R + y, r, g, bb, math.floor(a * n / 16)) end
   end end
+  if donor then   -- the skill icons (320 + 32·skill, 96 + 32·chara): the donor's row in the base's
+    local row = hud:crop(320, 96 + 32 * donor, 160, 32)
+    for y = 0, 31 do for x = 0, 159 do hud:set(320 + x, 96 + 32 * base + y, row:get(x, y)) end end
+  end
   fs.write(out, hud:tga())
   fs.write(CACHE .. 'hud_' .. who .. '.v', tostring(CACHE_VERSION))
   return out
+end
+
+-- ── movesets (loader 1.23: adventurers moveset / moves / hits) ──────────────────────────────────────────────
+-- Arche (Louie's slot): her own sword script on Louie's attack state — a three-hit combo (A again after each hit),
+-- and A held after the first swing charges a flame thrust (release once the flash shows).  Louie's two skills stay.
+-- Retail's swing (0x49831c): anim 3, crit roll at tick 1 (flash at 3), the sword record (kind 2, 84 on a crit) at 4,
+-- skills chain after a connected hit, done at 25 / 30.
+local ARCHE_SEG = {
+  { hit = 4, len = 20, anim = 3, power = 1.0, push = 0.06 },
+  { hit = 4, len = 20, anim = 5, power = 1.25, push = 0.10 },
+  { hit = 6, len = 30, anim = 4, power = 1.7, push = 0.20, spin = true },
+}
+local LOUIE_VOICE = { attack = 'bin/se/02li/action/02li_01.bin', crit = 'bin/se/02li/action/02li_04.bin',
+                      skill = 'bin/se/02li/action/02li_06.bin' }
+local arche = { seg = 0, phase = 'swing', charge = 0 }   -- next = 'combo' | 'thrust': set right before a restart
+local CHARGE_READY = 40
+local function arche_attack(m)
+  local C, t = arche, m.t
+  if t == 1 then
+    local nxt = C.next
+    C.next = nil
+    C.phase = nxt == 'thrust' and 'thrust' or 'swing'
+    if C.phase == 'thrust' then
+      m.anim(0); m.anim(4); m.inv(24); m.push(0.42, 12)
+      m.particle(44, 0, 1.2, 0, 1.4, 1); m.se(342); m.voice(LOUIE_VOICE.skill)
+    else
+      C.seg = nxt == 'combo' and math.min(C.seg + 1, #ARCHE_SEG) or 1
+      C.want, C.charge = false, 0
+      local S = ARCHE_SEG[C.seg]
+      m.anim(0); m.anim(S.anim)
+      m.crit_roll()
+      m.push(S.push, 8)
+    end
+  end
+  if C.phase == 'thrust' then
+    if t == 3 then
+      local dx, dz = m.ahead(0.8)
+      m.hit(2, { power = 2.0 })
+      m.hit(81, { power = 2.4 })               -- Louie's sword wave, as her flame wave
+      for k = 0, 5 do m.particle(98, dx * k * 0.4, 0.6, dz * k * 0.4, 0.8, 2) end
+      m.hitstop(6); m.se(343)
+    end
+    if t >= 4 and m.connected() and m.skill_keys() then C.phase = 'swing' return end
+    if t >= 30 then C.phase, C.seg = 'swing', 0; m.done() end
+    return
+  end
+  if C.phase == 'charge' then
+    C.charge = C.charge + 1
+    if C.charge % 8 == 1 then m.particle(99, 0, 0.3, 0, 0.6, 2) end
+    if C.charge == CHARGE_READY then m.particle(44, 0, 1.5, 0, 1.0, 1); m.se(322) end
+    if not m.held(m.A) then
+      if C.charge >= CHARGE_READY then C.next = 'thrust'; m.restart() return end
+      C.phase, C.seg = 'swing', 0; m.done()
+    end
+    return
+  end
+  local S = ARCHE_SEG[C.seg]
+  if t == S.hit - 1 and m.crit() then m.crit_flash() end
+  if t == S.hit then
+    m.se(343)
+    m.voice(m.crit() and LOUIE_VOICE.crit or LOUIE_VOICE.attack)
+    if S.spin then m.hit(34, { power = S.power }) else m.hit(m.crit() and 84 or 2, { power_mul = S.power }) end
+  end
+  if t >= 2 and C.seg < #ARCHE_SEG and m.pressed(m.A) then C.want = true end   -- buffered from the swing's start
+  if t > S.hit then
+    if m.connected() and m.skill_keys() then C.seg = 0 return end
+    if C.want and t >= S.hit + 5 then C.next = 'combo'; m.restart() return end
+    if C.seg == 1 and t == S.hit + 8 and m.held(m.A) and not C.want then C.phase = 'charge'; m.anim(0); m.anim(4) return end
+  end
+  if t >= S.len then C.seg = 0; m.done() end
+end
+-- Sana (Caillou's slot: his staff, charge and five skills): water and wind.  The staff and her charged shot splash
+-- (particle 145, retail's water splash); the charged shot flies as three bolts; skill 1 is her own Wind Cutter (three
+-- of Louie's travelling sword waves, fanned) in place of Caillou's fire explosion (whose flames are drawn by his skill
+-- code, so remapping its record alone kept the fire).
+local SANA_HITS = {
+  [4] = { power_mul = 1.1, particle = { 145, 0.5, 10, 0, 0.2, 0 } },
+  [82] = { power_mul = 1.2, fan = { 3, 0.3 }, particle = { 145, 0.6, 16, 0, 0.2, 0 } },
+}
+local CAILLOU_SKILL_VOICE = 'bin/se/04ca/skill/04ca_08a.bin'
+local function sana_wind(m)
+  local t = m.t
+  if t == 1 then m.anim(0); m.anim(4); m.inv(12) end
+  if t == 6 then m.particle(145, 0, 0.2, 0, 0.5, 10) end
+  if t == 14 then
+    m.se(343); m.voice(CAILLOU_SKILL_VOICE)
+    m.fan(81, 3, 0.35, { power = 1.4 })
+    m.particle(145, 0, 0.2, 0, 0.7, 18)
+  end
+  if t >= 36 then m.done() end
 end
 
 -- ── the adventurers ───────────────────────────────────────────────────────────────────────────────────────────
@@ -239,21 +333,22 @@ local GIRLS = {
     profile = { 'Arche', 'A summoner girl from Tonkiness.', 'Fights with a sword; short-tempered.', 'Uses swords, shields and armor.' },
     clips = { idle = { 0, 1, 2, 3 }, run = { 16, 17, 18, 19, 20, 21 }, damage = { 38, 39, hold = true },
               attack = { 160, 161, 162, 163 }, rush = { 112, 113 }, swing = { 162, 163 } },
-    map = { [0] = 'idle', 'run', 'damage', 'attack', 'rush', 'swing' },
+    map = { [0] = 'idle', 'run', 'damage', 'attack', 'rush', 'swing' }, moves = { attack = arche_attack },
     stats = { lv1 = { hp = 22, sp = 12, at = 11, df = 9, mt = 5, mf = 5 }, lv100 = { hp = 470, sp = 120, at = 98, df = 90, mt = 55, mf = 70 } },
     fee = { base = 60, per = 100 } },
   sana = { base = 2, ent = 'sana', sheet = 1, scale = 150, title = 'Mage Sana', name = 'Sana', bust = 1,
     profile = { 'Sana', 'A gentle summoner of water and wind.', 'Strong magic, weak in a brawl.', 'Uses staves, robes and charms.' },
     clips = { idle = { 0, 1, 2, 3 }, run = { 16, 17, 18, 19, 20, 21 }, damage = { 38, 39, hold = true },
               attack = { 64, 65, 66, 67 }, cast = { 120, 121, 122, 123 } },
-    map = { [0] = 'idle', 'run', 'damage', 'attack', 'cast' },
+    map = { [0] = 'idle', 'run', 'damage', 'attack', 'cast' }, hits = SANA_HITS, moves = { skill1 = sana_wind },
     stats = { lv1 = { hp = 12, sp = 55, at = 5, df = 6, mt = 13, mf = 15 }, lv100 = { hp = 200, sp = 720, at = 50, df = 66, mt = 104, mf = 98 } },
     fee = { base = 220, per = 100 } },
   stella = { base = 1, ent = 'stella', sheet = 1, scale = 150, title = 'Sorceress Stella', name = 'Stella', bust = 1,
     profile = { 'Stella', 'A proud young sorceress.', 'Quick on her feet, sharp spells.', 'Uses daggers, robes and charms.' },
     clips = { idle = { 0, 1, 2, 3, 4 }, run = { 16, 17, 18, 19, 20, 21 }, damage = { 38, 39, hold = true },
               attack = { 144, 145, 146 }, rush = { 147, 148 }, stitch = { 149, 150, 151 }, block = { 31 } },
-    map = { [0] = 'idle', 'run', 'damage', 'attack', 'rush', 'stitch', 'block' },
+    -- on Caillou's moveset (chr 28: 0 idle, 1 run, 2 damage, 3 staff swing, 4 charge; 6 = Charme's guard / poses)
+    moveset = 2, map = { [0] = 'idle', 'run', 'damage', 'attack', 'stitch', 'rush', 'block' },
     stats = { lv1 = { hp = 15, sp = 18, at = 8, df = 7, mt = 10, mf = 11 }, lv100 = { hp = 330, sp = 260, at = 85, df = 80, mt = 75, mf = 82 } },
     fee = { base = 110, per = 100 } },
 }
@@ -300,10 +395,14 @@ for who, g in pairs(GIRLS) do
   if M.entities[g.ent] then
     local def = sprite(who, g.ent, g.clips, { scale = g.scale, map = g.map, sheet = g.sheet })
     step(0.1 + 0.1 * #added, 'Guests: ' .. g.name)
+    local vo = voices(who, g.base)
+    if g.moveset then                     -- the donor's action code plays the donor's clips too
+      for k, f in pairs(voices(who, g.moveset) or {}) do vo = vo or {}; vo[k] = vo[k] or f end
+    end
     local def_ = { id = who, base = g.base, name = g.name, title = g.title, profile = g.profile,
                    portrait = standee(who, g.bust), sprite = def, stats = g.stats, fee = g.fee,
-                   textures = { ['bmp/hpmp_base.tga'] = hud_face(who, g.base, g.bust) },
-                   voices = voices(who, g.base) }
+                   textures = { ['bmp/hpmp_base.tga'] = hud_face(who, g.base, g.bust, g.moveset) },
+                   voices = vo, moveset = g.moveset, moves = g.moves, hits = g.hits }
     local ok, err = true, nil
     if A then ok, err = A.add(def_) end
     if ok then added[#added + 1] = who else log('summoners: ' .. who .. ': ' .. tostring(err)) end
@@ -503,6 +602,18 @@ local function catacombs()
     end)(),
   }
 end
+-- the Summoners' Camp (camp.lua): a place on the town map with the girls' scenes
+do
+  local chunk, err = loadfile(mod.dir .. 'camp.lua')
+  if not chunk then log('summoners: camp: ' .. tostring(err))
+  else
+    setfenv(chunk, getfenv(1))
+    if PREBUILD then step(0.65, "The Summoners' Camp") end
+    local ok, e = pcall(chunk, { M = M, sheet = sheet, bust = bust, cut_panel = cut_panel, cached = cached, image = image,
+                                 fs = fs, log = log, PREBUILD = PREBUILD })
+    if not ok then log('summoners: camp: ' .. tostring(e)) end
+  end
+end
 if PREBUILD then                      -- the Catacombs' pictures and music (item ids / tables need the game: at start)
   step(0.7, 'The Tonkiness Catacombs')
   for _, f in ipairs({ hud_label, banner, boss_plate, stage_textures }) do pcall(f) end
@@ -538,7 +649,15 @@ N.on_draw(function()
     N.text(470, 318, 'Left / Right: guests from Fortune Summoners', 0xffffffff, 0.5, 'c')
   elseif (mem.read_i32(0x6a49b48) or 0) ~= 0 and (mem.read_i32(0x6a49b4c) or 0) == 0 then   -- the dungeon map
     if D.guild_cursor() == 1 and cat_added then
-      N.text(632, 30, D.selected(1) and 'Up: back to Jade Way' or 'Up: the Tonkiness Catacombs', 0xfffff0c0, 0.55, 'r')
+      -- right over Jade Way's marker (retail's table 0x5c5ab4: the marker's 128×128 quad at (x + 32, y + 24); the
+      -- trees fill its middle, top ≈ y + 24 + 25), on a dark tag with a notch pointing down at the trees
+      local mx, my = (mem.read_f32(0x5c5abc) or 112) + 32 + 64, (mem.read_f32(0x5c5ac0) or 179) + 24 + 22
+      local s = D.selected(1) and 'Up: back to Jade Way' or 'Up: the Tonkiness Catacombs'
+      local w = (N.measure(s, 0.55) or 180) + 16
+      local x0, y0 = math.floor(mx - w / 2), my - 26
+      N.fill(x0, y0, w, 18, 0xc0201028)
+      for k = 0, 4 do N.fill(mx - 5 + k, y0 + 18 + k, 10 - 2 * k, 1, 0xc0201028) end
+      N.text(mx, y0 + 2, s, 0xfffff0c0, 0.55, 'c')
     end
   end
 end, 'adventurers')

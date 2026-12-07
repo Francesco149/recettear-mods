@@ -1,13 +1,13 @@
 [mod]
 id = "summoners"
 name = "Fortune Summoners: Elemental Guests"
-version = "0.2.0"
-description = "A Fortune Summoners crossover, made from your own copy of Fortune Summoners: Arche, Sana and Stella join the Adventurers' Guild as guest adventurers (Left / Right on Louie's, Caillou's and Charme's rows) with their own sprites, portraits, HUD faces, stats and their own level, EXP and gear; and a new dungeon, the Tonkiness Catacombs (Up on Jade Way in the guild's map): five floors of catacomb stone with Fortune Summoners' monsters, its music, and a new boss, the Master Ghost. Saves stay loadable by the unmodded game."
+version = "0.3.0"
+description = "A Fortune Summoners crossover, made from your own copy of Fortune Summoners: Arche, Sana and Stella join the Adventurers' Guild as guest adventurers (Left / Right on Louie's, Caillou's and Charme's rows) with their own sprites, portraits, HUD faces, stats, movesets (Arche's sword combo and charged thrust, Sana's water and wind, Stella on Caillou's spells) and their own level, EXP and gear; the Summoners' Camp on the town map (Down from Recettear: a story scene a day, chats, a daily gift); and a new dungeon, the Tonkiness Catacombs (Up on Jade Way in the guild's map): five floors of catacomb stone with Fortune Summoners' monsters, its music, and a new boss, the Master Ghost. Saves stay loadable by the unmodded game."
 authors = ["Francesco149"]
 target_games = ["recettear_steam_en_1108"]
 
 [loader]
-api = "1.22"
+api = "1.23"
 
 [setup]
 version = "3"

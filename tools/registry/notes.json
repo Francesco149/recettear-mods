@@ -85,6 +85,11 @@
       "released": "unreleased",
       "min_loader": "0.6.0",
       "notes": "A Fortune Summoners crossover made from your own copy of Fortune Summoners (Steam): Arche, Sana and Stella join the Adventurers' Guild as guest adventurers, and a new dungeon, the Tonkiness Catacombs, with Fortune Summoners' monsters, music and a new boss. Built once on your PC; without Fortune Summoners the mod stays off. Saves stay loadable by the unmodded game."
+    },
+    "0.3.0": {
+      "released": "unreleased",
+      "min_loader": "0.7.0",
+      "notes": "The guests fight their own way: Arche's three-hit sword combo and charged flame thrust, Sana's water bolts and Wind Cutter, Stella on Caillou's spells. New: the Summoners' Camp on the town map (Down from Recettear), with a story scene a day about living in a town that has more than two directions, chats, and a small gift for the shop once a day. The Catacombs hint now sits over Jade Way. Needs mod API 1.23."
     }
   }
 }
