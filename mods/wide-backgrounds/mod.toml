@@ -1,16 +1,28 @@
 [mod]
 id = "wide-backgrounds"
 name = "Wide Backgrounds"
-version = "0.1.0"
+version = "0.2.0"
 description = "In widescreen, the 4:3 event and menu backgrounds (town square, market, guild, tavern, church, your room, the world map …) are continued to the left and right instead of pillarboxed or zoomed: AI-painted side strips drawn beside the untouched original picture, up to 21:9. Applies with the Backgrounds setting on Auto or Zoom; Pillarbox / Stretch keep the old look."
 authors = ["openrecet"]
 target_games = ["recettear_steam_en_1108"]
 render_only = true
 
 [loader]
-api = "1.21"
+api = "1.22"
+
+[setup]
+# the strips are not in the mod's files: the setup downloads them (a GitHub release of this repo, tag
+# wide-backgrounds-strips-<version>, checked against its SHA256SUMS).  New strips = a new tag + this version.
+version = "7"
+summary = "Downloads the side pictures for the wide backgrounds (about 2 MB of JPEG images) from this mod's GitHub release (github.com/Francesco149/recettear-mods, release wide-backgrounds-strips-7), checks each file's checksum and saves them in the mod_data\\wide-backgrounds folder beside the game. Changes nothing else and sends nothing but the download requests."
 
 [config.enabled]
 type = "bool"
 default = true
 label = "Widen the backgrounds"
+
+[config.strips_url]
+type = "string"
+default = ""
+label = "Where the strips are downloaded from (empty = this mod's GitHub release)"
+hidden = true
