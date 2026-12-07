@@ -1,83 +1,83 @@
 {
- "display": {
-  "0.3.0": {
-   "released": "2026-11-27",
-   "min_loader": "0.1.0",
-   "notes": "Display Settings page in the game's Options (title and pause): display mode, resolution, aspect / widescreen, backgrounds, HUD anchor, render scale, VSYNC, frame rate (60 stock, or interpolated up to the display's refresh rate). Applies live."
-  }
- },
- "first-person": {
-  "0.2.0": {
-   "released": "2026-11-27",
-   "min_loader": "0.1.0",
-   "notes": "First-person view in the shop (Button 4 cycles to it): eyes at Recette's head, mouse look at the display's refresh rate, WASD, left click = confirm, right click / Tab = menu. Settings: field of view, sensitivity, invert Y."
+  "display": {
+    "0.3.0": {
+      "released": "2026-11-27",
+      "min_loader": "0.1.0",
+      "notes": "Display Settings page in the game's Options (title and pause): display mode, resolution, aspect / widescreen, backgrounds, HUD anchor, render scale, VSYNC, frame rate (60 stock, or interpolated up to the display's refresh rate). Applies live."
+    }
   },
-  "0.3.0": {
-   "released": "2026-12-06",
-   "min_loader": "0.1.0",
-   "notes": "Pad right stick looks around (Stick Speed option), R3 levels the view (loader 0.4.0+). Invert Y covers the stick too."
-  }
- },
- "free-camera": {
-  "0.1.0": {
-   "released": "2026-11-27",
-   "min_loader": "0.1.0",
-   "notes": "A free orbit camera as an extra entry in the shop's Button-4 camera cycle: rotate, zoom, height (keys, right-drag, pad). Cutscenes hand back to the game's camera."
+  "first-person": {
+    "0.2.0": {
+      "released": "2026-11-27",
+      "min_loader": "0.1.0",
+      "notes": "First-person view in the shop (Button 4 cycles to it): eyes at Recette's head, mouse look at the display's refresh rate, WASD, left click = confirm, right click / Tab = menu. Settings: field of view, sensitivity, invert Y."
+    },
+    "0.3.0": {
+      "released": "2026-12-06",
+      "min_loader": "0.1.0",
+      "notes": "Pad right stick looks around (Stick Speed option), R3 levels the view (loader 0.4.0+). Invert Y covers the stick too."
+    }
   },
-  "0.2.0": {
-   "released": "2026-12-06",
-   "min_loader": "0.1.0",
-   "notes": "Pad right stick: turn / zoom, LT / RT height, R3 resets the view (loader 0.4.0+; older loaders keep keys / mouse / Skill buttons)."
-  }
- },
- "unlock-menu": {
-  "0.2.0": {
-   "released": "2026-11-27",
-   "min_loader": "0.1.0",
-   "notes": "The full title menu whatever the saves hold: all 8 entries; New Game+ and Survival from any slot (an empty slot = a fresh start). Writes nothing to save.dat."
-  }
- },
- "wardrobe": {
-  "0.1.1": {
-   "released": "2026-11-27",
-   "min_loader": "0.1.0",
-   "notes": "Recolour Recette (hair, eyes, clothes: 10 regions) from an Options page: presets or per-region colours, live preview. Works on your own game files at load time; nothing is written to the game folder."
-  }
- },
- "rebalance": {
-  "0.2.0": {
-   "released": "2026-11-28",
-   "min_loader": "0.2.0",
-   "notes": "In development, feedback wanted. Information only, nothing in the simulation changes: an Options page with presets (Rebalanced / Classic+ / Off) and one row per change; a customer ledger in the pause menu (reputation level and points, optional budgets) with the prices each customer has accepted from you; a result line after each offer (reputation, EXP, combo, and why); what a trip really costs on the town map; order reminders and an order tracker; a buying / selling banner on the price dial; save protection (save screens start on this game's file or an empty one, and warn before writing over another game)."
+  "free-camera": {
+    "0.1.0": {
+      "released": "2026-11-27",
+      "min_loader": "0.1.0",
+      "notes": "A free orbit camera as an extra entry in the shop's Button-4 camera cycle: rotate, zoom, height (keys, right-drag, pad). Cutscenes hand back to the game's camera."
+    },
+    "0.2.0": {
+      "released": "2026-12-06",
+      "min_loader": "0.1.0",
+      "notes": "Pad right stick: turn / zoom, LT / RT height, R3 resets the view (loader 0.4.0+; older loaders keep keys / mouse / Skill buttons)."
+    }
   },
-  "0.3.0": {
-   "released": "2026-12-06",
-   "min_loader": "0.3.0",
-   "notes": "Needs loader 0.3.0. New QoL rows (on by default): saying No keeps your combo, late order pickups, an honest tutorial (the selling lesson's records plus first-time tips on a Tear card), skip scenes you've seen (loop 2+, hold Button 4 to watch), Recette and Tear shown / faded / hidden, drop labels, a boss health bar, no downgrades on adventurers' gear, discard at home, the window-table fix, debt size per game, an autosave in file 100 (never over your saves), news on the town map, item stats in the item box, an over-budget hint, customer faces in the ledger and orders. Balance options (off by default): Tear's extension, short expeditions, quick heal, dungeon insurance, completion odds for drops and chests, bosses drop more."
+  "unlock-menu": {
+    "0.2.0": {
+      "released": "2026-11-27",
+      "min_loader": "0.1.0",
+      "notes": "The full title menu whatever the saves hold: all 8 entries; New Game+ and Survival from any slot (an empty slot = a fresh start). Writes nothing to save.dat."
+    }
   },
-  "0.4.0": {
-   "min_loader": "0.3.0",
-   "released": "2026-12-06",
-   "notes": "New option (off by default): Boss Retry. Defeated on a boss floor, the game asks \"Retry this floor from the start?\" before the result screen: Yes starts the floor again (the boss and its intro too) with the bag, HP, SP, level and gear you came in with; No is the game's own defeat. Boss Retry needs loader 0.5.0; everything else works on 0.3.0 and newer."
+  "wardrobe": {
+    "0.1.1": {
+      "released": "2026-11-27",
+      "min_loader": "0.1.0",
+      "notes": "Recolour Recette (hair, eyes, clothes: 10 regions) from an Options page: presets or per-region colours, live preview. Works on your own game files at load time; nothing is written to the game folder."
+    }
   },
-  "0.4.1": {
-   "min_loader": "0.3.0",
-   "released": "2026-12-06",
-   "notes": "Boss Health Bar is now the game's own HP plate (top right: the boss's picture, level and HP), kept on the boss for the whole fight instead of a separate bar. Everything from 0.4.0 (Boss Retry, needs loader 0.5.0) still applies."
+  "rebalance": {
+    "0.2.0": {
+      "released": "2026-11-28",
+      "min_loader": "0.2.0",
+      "notes": "In development, feedback wanted. Information only, nothing in the simulation changes: an Options page with presets (Rebalanced / Classic+ / Off) and one row per change; a customer ledger in the pause menu (reputation level and points, optional budgets) with the prices each customer has accepted from you; a result line after each offer (reputation, EXP, combo, and why); what a trip really costs on the town map; order reminders and an order tracker; a buying / selling banner on the price dial; save protection (save screens start on this game's file or an empty one, and warn before writing over another game)."
+    },
+    "0.3.0": {
+      "released": "2026-12-06",
+      "min_loader": "0.3.0",
+      "notes": "Needs loader 0.3.0. New QoL rows (on by default): saying No keeps your combo, late order pickups, an honest tutorial (the selling lesson's records plus first-time tips on a Tear card), skip scenes you've seen (loop 2+, hold Button 4 to watch), Recette and Tear shown / faded / hidden, drop labels, a boss health bar, no downgrades on adventurers' gear, discard at home, the window-table fix, debt size per game, an autosave in file 100 (never over your saves), news on the town map, item stats in the item box, an over-budget hint, customer faces in the ledger and orders. Balance options (off by default): Tear's extension, short expeditions, quick heal, dungeon insurance, completion odds for drops and chests, bosses drop more."
+    },
+    "0.4.0": {
+      "min_loader": "0.3.0",
+      "released": "2026-12-06",
+      "notes": "New option (off by default): Boss Retry. Defeated on a boss floor, the game asks \"Retry this floor from the start?\" before the result screen: Yes starts the floor again (the boss and its intro too) with the bag, HP, SP, level and gear you came in with; No is the game's own defeat. Boss Retry needs loader 0.5.0; everything else works on 0.3.0 and newer."
+    },
+    "0.4.1": {
+      "min_loader": "0.3.0",
+      "released": "2026-12-06",
+      "notes": "Boss Health Bar is now the game's own HP plate (top right: the boss's picture, level and HP), kept on the boss for the whole fight instead of a separate bar. Everything from 0.4.0 (Boss Retry, needs loader 0.5.0) still applies."
+    }
+  },
+  "wide-backgrounds": {
+    "0.1.0": {
+      "released": "unreleased",
+      "min_loader": "0.6.0",
+      "notes": "Widescreen backgrounds continued to the sides instead of pillarboxed or zoomed: AI-painted strips beside the untouched original pictures (20 pictures: the title town, the plaza, market, guild, tavern, church, your room, the mansion, the world map, … with their evening / night versions), up to 21:9."
+    }
+  },
+  "hd-textures": {
+    "0.1.0": {
+      "released": "unreleased",
+      "min_loader": "0.6.0",
+      "notes": "Sharper menus, labels, numbers, HUD, event pictures and portraits at high resolutions: an AI upscale (Real-ESRGAN) of your own game files on your PC, once, in the background; GPU (Vulkan) else CPU."
+    }
   }
- },
- "wide-backgrounds": {
-  "0.1.0": {
-   "released": "unreleased",
-   "min_loader": "0.6.0",
-   "notes": "Widescreen backgrounds continued to the sides instead of pillarboxed or zoomed: AI-painted strips beside the untouched original pictures (20 pictures: the title town, the plaza, market, guild, tavern, church, your room, the mansion, the world map, … with their evening / night versions), up to 21:9."
-  }
- },
- "hd-textures": {
-  "0.1.0": {
-   "released": "unreleased",
-   "min_loader": "0.6.0",
-   "notes": "Sharper menus, labels, numbers, HUD, event pictures and portraits at high resolutions: an AI upscale (Real-ESRGAN) of your own game files on your PC, once, in the background; GPU (Vulkan) else CPU."
-  }
- }
 }
