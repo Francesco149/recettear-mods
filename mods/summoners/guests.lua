@@ -257,6 +257,44 @@ local GIRLS = {
     stats = { lv1 = { hp = 15, sp = 18, at = 8, df = 7, mt = 10, mf = 11 }, lv100 = { hp = 330, sp = 260, at = 85, df = 80, mt = 75, mf = 82 } },
     fee = { base = 110, per = 100 } },
 }
+-- voices (loader 1.22 adventurers voices): retail's combat clips of the base (openrecet probes/mod-loader-s21-
+-- adventurer-voices.md) → a role → the guest's SotES combat clips (setup: manifest voices[who][role] = {files}).
+-- A role the guest has no clip for falls back (crit → attack, charge → skill, boss → start); Recette's call of the
+-- base's name when the party falls ("Louie!") gets a silent clip.
+local function se(dir, names) local t = {} for n in names:gmatch('%S+') do t[#t + 1] = 'bin/se/' .. dir .. n .. '.bin' end return t end
+local VOICE_ROLES = {
+  [0] = { attack = se('02li/action/02li_', '01 02 03'), crit = se('02li/action/02li_', '04 05a 05b'),
+          skill = se('02li/action/02li_', '06 07'), hurt = se('02li/action/02li_', '10 11a 11b 11c'),
+          start = se('02li/action/02li_', '08a 08b'), boss = se('02li/action/02li_', '09'),
+          silent = se('00re/action/00re_', 'btl11') },
+  [1] = { attack = se('03sy/action/03sy_', '01a 01b 02a 02b 03a 03b 04a 04b'), crit = se('03sy/action/03sy_', '06a 06b'),
+          skill = se('03sy/action/03sy_', '05a 05b 07a 07b'), hurt = se('03sy/action/03sy_', '09a 09b 10a 10b'),
+          start = se('03sy/action/03sy_', '08a 08b'), boss = se('03sy/action/03sy_', '13a 13b'),
+          silent = se('00re/action/00re_', 'btl12') },
+  [2] = { attack = se('04ca/action/04ca_', '01a 01b 02b 02d'), crit = se('04ca/action/04ca_', '04a 04b 05a 05c 06a'),
+          charge = se('04ca/action/04ca_', '03a 03b 07c'), skill = se('04ca/skill/04ca_', '08a 09a 09c 10a 10d'),
+          hurt = se('04ca/damage/04ca_', '14a 15a 15b 16a 16b'), start = se('04ca/start/04ca_', '11a 11d 12a 12d'),
+          boss = se('04ca/start/04ca_', '13a 13e'), silent = se('00re/action/00re_', 'btl13') },
+}
+local FALLBACK = { crit = 'attack', charge = 'skill', boss = 'start', start = 'attack', skill = 'attack' }
+local function voices(who, base)
+  local V = M.voices and M.voices[who]
+  local R = VOICE_ROLES[base]
+  if not V or not R then return nil end
+  local out, n = {}, 0
+  for role, paths in pairs(R) do
+    local files
+    if role == 'silent' then files = M.voices.silent and { DATA .. M.voices.silent:gsub('/', '\\') }
+    else
+      local r = role
+      while r and not (V[r] and #V[r] > 0) do r = FALLBACK[r] end
+      if r then files = {} for i, f in ipairs(V[r]) do files[i] = DATA .. f:gsub('/', '\\') end end
+    end
+    if files then for _, p in ipairs(paths) do out[p] = files; n = n + 1 end end
+  end
+  return n > 0 and out or nil
+end
+
 local added = {}
 for who, g in pairs(GIRLS) do
   if M.entities[g.ent] then
@@ -264,7 +302,8 @@ for who, g in pairs(GIRLS) do
     step(0.1 + 0.1 * #added, 'Guests: ' .. g.name)
     local def_ = { id = who, base = g.base, name = g.name, title = g.title, profile = g.profile,
                    portrait = standee(who, g.bust), sprite = def, stats = g.stats, fee = g.fee,
-                   textures = { ['bmp/hpmp_base.tga'] = hud_face(who, g.base, g.bust) } }
+                   textures = { ['bmp/hpmp_base.tga'] = hud_face(who, g.base, g.bust) },
+                   voices = voices(who, g.base) }
     local ok, err = true, nil
     if A then ok, err = A.add(def_) end
     if ok then added[#added + 1] = who else log('summoners: ' .. who .. ': ' .. tostring(err)) end

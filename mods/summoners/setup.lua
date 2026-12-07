@@ -77,11 +77,16 @@ function PE:resource(id)
   if not r then return nil end
   return self:raw(self:off(r[1]), r[2])
 end
+function PE:wave(id)                                          -- a "WAVE" resource (RIFF bytes) | nil
+  local r = self.waves[id]
+  if not r then return nil end
+  return self:raw(self:off(r[1]), r[2])
+end
 function PE:close() if self.f then self.f:close() self.f = nil end end
 local function open_pe(path)
   local f, err = io.open(path, 'rb')
   if not f then error('cannot open ' .. path .. ': ' .. tostring(err), 0) end
-  local self = setmetatable({ f = f, name = path:match('[^\\/]+$'), secs = {}, res = {} }, PE)
+  local self = setmetatable({ f = f, name = path:match('[^\\/]+$'), secs = {}, res = {}, waves = {} }, PE)
   local h = self:raw(0, 64)
   local e = u32(h, 0x3c)
   h = self:raw(0, e + 24 + 240 + 40 * 96)                     -- NT headers + a generous section table
@@ -116,12 +121,13 @@ local function open_pe(path)
       return ents
     end
     for _, te in ipairs(entries(base)) do
-      if te[1] == 'DATA' then
+      if te[1] == 'DATA' or te[1] == 'WAVE' then
+        local into = te[1] == 'DATA' and self.res or self.waves
         for _, ne in ipairs(entries(base + te[2])) do
           local le = entries(base + ne[2])[1]
           if le and type(ne[1]) == 'number' then
             local d = self:win(base + le[2], 8)
-            self.res[ne[1]] = { u32(d, 0), u32(d, 4) }
+            into[ne[1]] = { u32(d, 0), u32(d, 4) }
           end
         end
       end
@@ -315,7 +321,7 @@ do
   end
 end
 local mods = { exe = exe }
-for k, n in pairs { d = 'sotesd.dll', den = 'sotesd_en.dll', w = 'sotesw.dll', x2 = 'sotesx_d2.dll' } do
+for k, n in pairs { d = 'sotesd.dll', den = 'sotesd_en.dll', w = 'sotesw.dll', x2 = 'sotesx_d2.dll', xs = 'sotesx_s.dll' } do
   local p = find_file(dir, { n })
   if p then mods[k] = open_pe(p) end
 end
@@ -344,7 +350,7 @@ end
 
 local nport = 0
 for _ in pairs(T.portraits) do nport = nport + 1 end
-local steps = #T.entities + nport + #T.effects + 6
+local steps = #T.entities + nport + #T.effects + 7
 local step = 0
 local function tick(what) step = step + 1 progress(min(0.99, step / steps), what) end
 
@@ -481,6 +487,81 @@ if mods.x2 then
   else
     mod.log('setup: sotesx_d2.dll 21003 is not the 640×4320 art sheet - framed busts instead')
   end
+  collectgarbage()
+end
+
+-- combat voices (spec §5h; ids per character as {original sotesd ids} / {re-recorded sotesx_s ids}): the
+-- re-recorded set when the SE's sotesx_s.dll is there, else the original grunts.  Written as 44.1 kHz mono 16-bit
+-- WAV (retail's own clips' format; SotES' are 22.05 kHz: each sample doubled, linearly).  Roles = what guests.lua
+-- maps retail's clips to.
+local VOICES = {
+  arche = { attack = { { 1341, 1342, 1343, 1553, 1554 }, { 2235, 2236, 2239, 2240 } },
+            crit = { { 1344, 1345, 1567, 1568 }, { 2242, 2243, 2244, 2245 } },
+            skill = { { 1559, 1555, 1556, 1565 }, { 2234, 2228, 2233, 2231 } },
+            hurt = { { 1304, 1305, 1346, 1560, 1562 }, { 2255, 2256, 2257, 2260, 2261 } },
+            start = { { 1569, 1570, 1571 }, { 2249, 2250, 2251 } }, boss = { { 1572, 1573 }, { 2252, 2253 } } },
+  sana = { attack = { { 1386, 1387, 1388, 1389 }, { 2281, 2282, 2283, 2284 } },
+           crit = { { 1395, 1396, 1397 }, { 2290, 2291, 2292 } },
+           charge = { { 1945, 1779 }, { 2344, 2342 } }, skill = { { 1334, 1399, 1788 }, { 2326, 2327, 2341 } },
+           hurt = { { 1311, 1312, 1328, 1351, 1352 }, { 2303, 2304, 2305, 2308, 2309 } },
+           start = { { 1363 }, { 2297 } }, boss = { { 1364 }, { 2298 } } },
+  stella = { attack = { { 1314, 1315, 1458, 1459, 1460 }, { 2393, 2394, 2395, 2396, 2397 } },
+             crit = { { 1461, 1462 }, { 2398, 2399 } },
+             skill = { { 1492, 1493, 1494, 1496, 1498 }, { 2433, 2436, 2435, 2439, 2441 } },
+             hurt = { { 1317, 1318, 1466, 1489, 1490 }, { 2411, 2412, 2413, 2416, 2417 } },
+             start = { { 1478, 1479, 1480 }, { 2405, 2406, 2407 } }, boss = { { 1585, 1586 }, { 2408, 2409 } } },
+}
+local function wav44(riff)                                   -- RIFF PCM mono 16-bit (any rate ≤ 44100) → 44.1 kHz
+  if not riff or riff:sub(1, 4) ~= 'RIFF' or riff:sub(9, 12) ~= 'WAVE' then return nil end
+  local o, fmt, data = 13, nil, nil
+  while o + 8 <= #riff do
+    local id, n = riff:sub(o, o + 3), u32(riff, o + 3)
+    if id == 'fmt ' then fmt = riff:sub(o + 8, o + 7 + n) elseif id == 'data' then data = riff:sub(o + 8, o + 7 + n) end
+    o = o + 8 + n + n % 2
+  end
+  if not fmt or not data or u16(fmt, 0) ~= 1 or u16(fmt, 2) ~= 1 or u16(fmt, 14) ~= 16 then return nil end
+  local rate = u32(fmt, 4)
+  local k = floor(44100 / rate + 0.5)
+  if k < 1 then return nil end
+  local n = floor(#data / 2)
+  local src = ffi.cast(PI16, data)
+  local out = ffi.new('int16_t[?]', n * k)
+  for i = 0, n - 1 do
+    local a, b = src[i], src[min(i + 1, n - 1)]
+    for j = 0, k - 1 do out[i * k + j] = floor(a + (b - a) * j / k) end
+  end
+  local bytes = n * k * 2
+  local function le32(v) return string.char(v % 256, floor(v / 256) % 256, floor(v / 65536) % 256, floor(v / 16777216)) end
+  return 'RIFF' .. le32(36 + bytes) .. 'WAVEfmt ' .. le32(16) .. string.char(1, 0, 1, 0) .. le32(44100) ..
+    le32(88200) .. string.char(2, 0, 16, 0) .. 'data' .. le32(bytes) .. ffi.string(out, bytes)
+end
+tick('Voices')
+man.voices = {}
+do
+  local deluxe = mods.xs ~= nil
+  for who, roles in pairs(VOICES) do
+    local V = {}
+    for role, sets in pairs(roles) do
+      local files = {}
+      for _, id in ipairs(deluxe and sets[2] or sets[1]) do
+        local w = wav44(deluxe and mods.xs:wave(id) or mods.d:wave(id))
+        if w then
+          local file = ('voices/%s/%s_%d.wav'):format(who, role, id)
+          put(file, w)
+          files[#files + 1] = file
+        end
+      end
+      V[role] = files
+    end
+    man.voices[who] = V
+  end
+  local n = 2205                                              -- 50 ms of silence (Recette's call of the base's name)
+  local function le32(v) return string.char(v % 256, floor(v / 256) % 256, floor(v / 65536) % 256, floor(v / 16777216)) end
+  put('voices/silent.wav', 'RIFF' .. le32(36 + 2 * n) .. 'WAVEfmt ' .. le32(16) .. string.char(1, 0, 1, 0) ..
+    le32(44100) .. le32(88200) .. string.char(2, 0, 16, 0) .. 'data' .. le32(2 * n) .. string.rep('\0', 2 * n))
+  man.voices.silent = 'voices/silent.wav'
+  mod.log('setup: voices from ' .. (deluxe and 'sotesx_s.dll (re-recorded)' or 'sotesd.dll'))
+  if mods.xs then mods.xs:close() mods.xs = nil end
   collectgarbage()
 end
 

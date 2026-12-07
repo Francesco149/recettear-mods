@@ -10,8 +10,8 @@ release). Without it the mod stays off quietly.
 - **Three guest adventurers** in the Adventurers' Guild: **Arche** (a swordswoman, on Louie's row), **Sana**
   (a mage, on Caillou's row) and **Stella** (a sorceress, on Charme's row). Press **Left / Right** on that row to
   switch between the regular adventurer and the guest. Each guest has her own field sprite (her Fortune
-  Summoners animations, retimed onto the row's combat moves), her portrait in the guild, her face in the dungeon
-  HUD, her own name, profile, fee and stat growth, and her **own level, EXP and equipment**, kept with your save
+  Summoners animations, retimed onto the row's combat moves), her portrait in the guild (her full-figure art with the Special Edition, her bust framed otherwise), her face in the dungeon
+  HUD, her own Fortune Summoners combat voice (the Special Edition's re-recorded lines, else the original ones), her own name, profile, fee and stat growth, and her **own level, EXP and equipment**, kept with your save
   by the mod loader (the save file itself keeps the regular adventurer's record).
 - **A new dungeon, the Tonkiness Catacombs**: on the guild's dungeon map, highlight Jade Way and press **Up**.
   Five floors of catacomb stone under a night sky, with Fortune Summoners' monsters (slimes, huge bats, skeletal
@@ -24,7 +24,7 @@ the game starts with the mod (the loader asks first; about 110 MB in `mod_data\s
 
 ## Install
 
-Install the [Recettear Mod Loader](https://github.com/Francesco149/recettear-mod-loader) (a version with mod API 1.20 or newer), then add this mod from the launcher's Browse tab. At the next start the loader asks whether to run the
+Install the [Recettear Mod Loader](https://github.com/Francesco149/recettear-mod-loader) (a version with mod API 1.22 or newer), then add this mod from the launcher's Browse tab. At the next start the loader asks whether to run the
 conversion; say Yes. If Fortune Summoners isn't found through Steam, set its folder in the mod's settings
 (`summoners.sotes_dir` in `rml_mods.cfg`).
 

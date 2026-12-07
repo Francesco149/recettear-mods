@@ -1,13 +1,13 @@
 [mod]
 id = "summoners"
 name = "Fortune Summoners: Elemental Guests"
-version = "0.1.0"
+version = "0.2.0"
 description = "A Fortune Summoners crossover, made from your own copy of Fortune Summoners: Arche, Sana and Stella join the Adventurers' Guild as guest adventurers (Left / Right on Louie's, Caillou's and Charme's rows) with their own sprites, portraits, HUD faces, stats and their own level, EXP and gear; and a new dungeon, the Tonkiness Catacombs (Up on Jade Way in the guild's map): five floors of catacomb stone with Fortune Summoners' monsters, its music, and a new boss, the Master Ghost. Saves stay loadable by the unmodded game."
 authors = ["Francesco149"]
 target_games = ["recettear_steam_en_1108"]
 
 [loader]
-api = "1.20"
+api = "1.22"
 
 [setup]
 version = "3"
@@ -17,7 +17,7 @@ needs_steam_app = [1381770, 203510]
 needs_dir = ["sotes", "Fortune Summoners"]
 needs_marker = "sotesd.dll"
 needs_config = "sotes_dir"
-summary = "Finds your copy of Fortune Summoners: Secret of the Elemental Stone (Steam; the Special Edition or the original English release), reads its game files (sotes.exe or sotes_en.exe, sotesd.dll, sotesd_en.dll, sotesw.dll, sotesx_d2.dll) and converts the sprites of the heroines and of 12 monsters and bosses, their portraits, spell effects, a few tile sheets and backgrounds into TGA pictures, and copies three music tracks. The result (about 110 MB) is written to the mod_data\\summoners folder beside the game. Nothing in Fortune Summoners' folder or in this game's files is changed, and nothing is sent anywhere."
+summary = "Finds your copy of Fortune Summoners: Secret of the Elemental Stone (Steam; the Special Edition or the original English release), reads its game files (sotes.exe or sotes_en.exe, sotesd.dll, sotesd_en.dll, sotesw.dll, sotesx_d2.dll, sotesx_s.dll) and converts the sprites, combat voices and of 12 monsters and bosses, their portraits, spell effects, a few tile sheets and backgrounds into TGA pictures, and copies three music tracks. The result (about 110 MB) is written to the mod_data\\summoners folder beside the game. Nothing in Fortune Summoners' folder or in this game's files is changed, and nothing is sent anywhere."
 
 [config.sotes_dir]
 type = "string"
