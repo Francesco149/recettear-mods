@@ -2,6 +2,9 @@
 id = "hd-textures"
 name = "HD Textures"
 version = "0.1.0"
+# parked (owner 2026-12-07): Real-ESRGAN / classic upscales look painted (wobbly edges, broken drop shadows) on the UI
+# too; nothing is upscaled until a method that keeps the art is found.  Not in the registry, not in the default set.
+unlisted = true
 description = "Sharper 2D art at high resolutions: menus, labels, numbers, the HUD, portraits and item icons are upscaled by an AI model (Real-ESRGAN) on your own PC from your own game files, once, in the background (about a minute on a gaming GPU, ~10 minutes on a laptop iGPU); the game keeps running and sharpens when it is done. The full-screen backgrounds keep the game's own look (no AI repainting). Uses the GPU if it can (Vulkan); without one, a fast classic sharpening filter instead. Nothing from the game is downloaded or shipped."
 authors = ["openrecet"]
 target_games = ["recettear_steam_en_1108"]

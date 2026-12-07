@@ -1,5 +1,10 @@
 # hd-textures
 
+> **Parked (owner 2026-12-07):** not shipped, not in the registry (`unlisted`), not in the default set. The upscales
+> (Real-ESRGAN animevideov3, the classic filter) look like a painting filter: wobbly edges, broken drop shadows, lost
+> detail in the backgrounds — on the UI too. The game ships stock assets (soft at high resolutions, accepted) + the wide
+> backgrounds. Revisit only with a method that keeps the art (no repainting).
+
 **Built last** (owner 2026-11-26), together with the AI wide-picture extension; until then the loader's
 `fullbg=cover` (zoom + crop) and procedural frame extension (table action X) stand in.
 

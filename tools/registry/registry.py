@@ -3,7 +3,7 @@
 
   tools/registry/registry.py [--base URL] [--out registry.json] [--check]
 
-One version per mod: the one in its mod.toml.  Every file under mods/<id>/ becomes a `download` with its sha256 +
+One version per mod: the one in its mod.toml (`unlisted = true` in [mod] = not in the registry).  Every file under mods/<id>/ becomes a `download` with its sha256 +
 size, served at  <base>/mods/<id>/<path>.  Default base = the GitHub raw URL at the tag `<id>-<version>` (so a
 release = tag the commit, push the tag; the hash pins the bytes either way).  `--base http://host:port` = a local
 `python3 -m http.server` in this repo (install tests before anything is pushed).  Release notes + dates:
@@ -36,6 +36,8 @@ def build(base):
             continue
         t = tomllib.load(open(toml, "rb"))
         m, ver = t["mod"], t["mod"]["version"]
+        if m.get("unlisted"):   # parked in the repo, not offered by the launcher
+            continue
         if m["id"] != mid:
             sys.exit(f"{toml}: id {m['id']!r} != its directory")
         n = notes.get(mid, {}).get(ver) or sys.exit(f"tools/registry/notes.json: no entry for {mid} {ver}")
