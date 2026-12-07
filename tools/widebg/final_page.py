@@ -45,8 +45,8 @@ def compose(pic, L, R, inset, s):
     W = L.width + pic.width + R.width - 2 * k
     c = Image.new("RGB", (W, pic.height))
     c.paste(pic, (L.width - k, 0))
-    c.paste(L, (0, 0))
-    c.paste(R, (L.width - k + pic.width - k, 0))
+    for im, x in ((L, 0), (R, L.width - k + pic.width - k)):   # a feathered strip blends by its alpha, as in game
+        c.paste(im.convert("RGB"), (x, 0), im.split()[3] if im.mode == "RGBA" else None)
     return c, (L.width - k) / W, (L.width - k + pic.width) / W
 
 
@@ -60,7 +60,8 @@ def main():
         n += 1
         name = os.path.splitext(os.path.basename(path))[0]
         pic = Image.open(os.path.join(EXTRACTED, path)).convert("RGB").crop((x, y, x + w, y + h))
-        L = Image.open(os.path.join(a.strips, lf)).convert("RGB"); R = Image.open(os.path.join(a.strips, rf)).convert("RGB")
+        L = Image.open(os.path.join(a.strips, lf)); R = Image.open(os.path.join(a.strips, rf))
+        L, R = (im.convert("RGBA") if im.mode in ("RGBA", "LA", "P") else im.convert("RGB") for im in (L, R))
         off, s0, s1 = compose(pic, L, R, inset, 1)
         off = off.resize((off.width * 2, off.height * 2), Image.BILINEAR)
         views = [("off", off)]
