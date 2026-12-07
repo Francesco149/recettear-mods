@@ -2,7 +2,7 @@
 id = "hd-textures"
 name = "HD Textures"
 version = "0.1.0"
-description = "Sharper 2D art at high resolutions: menus, labels, numbers, the HUD, event pictures, portraits and item icons are upscaled by an AI model (Real-ESRGAN) on your own PC from your own game files, once, in the background (about a minute on a gaming GPU, ~10 minutes on a laptop iGPU); the game keeps running and sharpens when it is done. With Wide Backgrounds, its side strips are upscaled together with each picture, so both sides of the seam match. Uses the GPU if it can (Vulkan); without one, a fast classic sharpening filter instead. Nothing from the game is downloaded or shipped."
+description = "Sharper 2D art at high resolutions: menus, labels, numbers, the HUD, portraits and item icons are upscaled by an AI model (Real-ESRGAN) on your own PC from your own game files, once, in the background (about a minute on a gaming GPU, ~10 minutes on a laptop iGPU); the game keeps running and sharpens when it is done. The full-screen backgrounds keep the game's own look (no AI repainting). Uses the GPU if it can (Vulkan); without one, a fast classic sharpening filter instead. Nothing from the game is downloaded or shipped."
 authors = ["openrecet"]
 target_games = ["recettear_steam_en_1108"]
 render_only = true
