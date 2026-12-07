@@ -20,10 +20,13 @@ type = "string"
 default = "auto"
 label = "Upscale factor (auto = 2x up to 1440p, 4x above; 2; 4)"
 
-[config.sprites]
-type = "bool"
-default = false
-label = "Also upscale the pixel-art field sprites (bmp/chr)"
+[config.pixel_sprites]
+type = "string"
+values = ["off", "sharp", "mmpx"]
+labels = ["Off", "Sharp", "Smooth (MMPX)"]
+default = "off"
+label = "Pixel-art sprites (field characters): off / sharp / smooth (MMPX)"
+description = "The walking characters' sprite sheets (bmp/chr), by a pixel-art scaler (never the AI): Sharp = bigger pixels, same look; Smooth = MMPX, rounder diagonals and curves, the same colours and crisp edges"
 
 [config.device]
 type = "string"

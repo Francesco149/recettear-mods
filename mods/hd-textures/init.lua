@@ -16,8 +16,11 @@ if not scale then
 end
 local pack = mod.data_dir .. "x" .. scale .. "\\"
 local done_flag = pack .. "complete.txt"
-local sprites = cfg.get("sprites") == true
-local key = ("scale %d sprites %s"):format(scale, tostring(sprites))
+-- the field sprite sheets (bmp/chr: pixel art, point-sampled by retail): never the AI model; off = left out, else
+-- rml-hd's pixel-art engine (sharp = nearest neighbour, mmpx = MMPX)
+local sprites = cfg.get("pixel_sprites")
+if sprites ~= "sharp" and sprites ~= "mmpx" then sprites = "off" end
+local key = ("scale %d sprites %s"):format(scale, sprites)
 
 -- what is already there is used at once (finished pictures only: a picture is written whole, then listed)
 A.hd(pack)
@@ -32,11 +35,13 @@ if complete() then mod.log("hd-textures: pack " .. pack .. " ready") return end
 
 mod.fs.mkdir(pack)
 local args = { "build", "--game", mod.fs.game_dir, "--out", pack, "--bin", bin, "--models", bin .. "models",
-               "--scale", tostring(scale), "--include", "bmp/", "--progress", pack .. "progress.txt" }
-if not sprites then args[#args + 1] = "--exclude"; args[#args + 1] = "bmp/chr/" end
+               "--scale", tostring(scale), "--include", "bmp/", "--progress", pack .. "progress.txt", "--prune" }
+local function add(...) for _, a in ipairs({ ... }) do args[#args + 1] = a end end
+if sprites == "off" then add("--exclude", "bmp/chr/")   -- --prune drops sheets an earlier mode left in the pack
+else add("--pixel", sprites, "--pixel-include", "bmp/chr/") end
 local dev = cfg.get("device")
-if dev == "classic" then args[#args + 1] = "--classic"
-elseif dev == "cpu-ai" then args[#args + 1] = "--cpu"; args[#args + 1] = "--cpu-ai" end
+if dev == "classic" then add("--classic")
+elseif dev == "cpu-ai" then add("--cpu", "--cpu-ai") end
 local id, err = mod.proc.spawn(exe, args, { cwd = pack })
 if not id then mod.log("hd-textures: cannot start rml-hd: " .. tostring(err)) return end
 mod.log("hd-textures: building " .. pack)

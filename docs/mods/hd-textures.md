@@ -40,3 +40,12 @@ handling to B too).
 ## Gate (S9)
 The study's sheets + numbers → owner's pick; then for the chosen path: in game: no seams, no green halos,
 UVs exact (cell-boundary check on Recette's walk cycle), VRAM measured.
+
+## Field sprites (bmp/chr, 2026-12-07)
+Config `pixel_sprites` = off | sharp | mmpx (default off). The sheets never go through the AI model: off =
+`--exclude bmp/chr/`; a mode = rml-hd `--pixel MODE --pixel-include bmp/chr/` (CPU, 68 sheets in ~11 s at ×2,
+~37 s at ×4 on maximus). `--prune` on every build drops sheets an earlier mode left in the pack; the pack's
+`complete.txt` key carries the mode. Retail point-samples these billboards (openrecet engine-quirks §51), so
+`sharp` only evens the uneven texel widths of a non-integer scale (2.25× at 1080p); `mmpx` (MMPX, McGuire &
+Gagiu 2021, MIT) rounds diagonals and curves with the exact palette and a hard 0 / 255 alpha (transparent texels
+carry the nearest opaque colour: no green / dark fringe even under a linear filter). Recommended: `mmpx`.
