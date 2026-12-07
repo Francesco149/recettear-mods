@@ -90,6 +90,11 @@
       "released": "unreleased",
       "min_loader": "0.7.0",
       "notes": "The guests fight their own way: Arche's three-hit sword combo and charged flame thrust, Sana's water bolts and Wind Cutter, Stella on Caillou's spells. New: the Summoners' Camp on the town map (Down from Recettear), with a story scene a day about living in a town that has more than two directions, chats, and a small gift for the shop once a day. The Catacombs hint now sits over Jade Way. Needs mod API 1.23."
+    },
+    "0.4.0": {
+      "released": "unreleased",
+      "min_loader": "0.7.0",
+      "notes": "The guests attack in their own Fortune Summoners animations: Arche's overhead cut, rising slash and lunge, a drawn-back charge and a somersault slash; Stella's dagger, her eyes-shut charge and a pose per spell; Sana's staff, book and wind twirl. Press the ice skill again to raise the crystal early. The Summoners' Camp has framed portraits for everyone, a menu like the Merchants' Guild's, a hint on the town map and a widened background. Fixed: leaving to the title from inside a dungeon with a guest could crash (needs the loader with mod API 1.24)."
     }
   }
 }

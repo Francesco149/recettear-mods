@@ -13,13 +13,18 @@ release). Without it the mod stays off quietly.
   Summoners animations, retimed onto the row's combat moves), her portrait in the guild (her full-figure art with the Special Edition, her bust framed otherwise), her face in the dungeon
   HUD, her own Fortune Summoners combat voice (the Special Edition's re-recorded lines, else the original ones), her own name, profile, fee and stat growth, and her **own level, EXP and equipment**, kept with your save
   by the mod loader (the save file itself keeps the regular adventurer's record).
-- **Their own movesets.** Arche swings a three-hit sword combo (press attack again after each hit) and, holding attack
-  after her first swing, charges a flame thrust. Sana's staff and charged shot splash water, the charged shot flies as
-  three bolts, and her first skill is a Wind Cutter of three blades. Stella fights with Caillou's spells (charge
-  magic, explosion, ice, homing, orb ring) as a sorceress, with his skill icons on her HUD.
-- **The Summoners' Camp**, a new place on the town map (Down from Recettear): the girls camped at the edge of town. A
-  new story scene each day (the label glows when one is waiting) about being stuck in a 3D town with sprites for only
-  left and right, chats any time, and a small gift for the shop once a day. A visit takes time like any town stop.
+- **Their own movesets, in their own animations.** Arche swings a three-hit sword combo (press attack again after each
+  hit: an overhead cut, a rising slash, a turn and a lunge) and, holding attack after her first swing, draws the sword
+  back to charge a flame thrust; her two skills are a somersault slash and a slash that throws a wave. Sana's staff
+  and charged shot splash water, the charged shot flies as three bolts, and her first skill is a Wind Cutter of three
+  blades. Stella fights with a dagger and Caillou's spells (charge magic, explosion, ice, homing, orb ring) as a
+  sorceress: she gathers a spell with her eyes shut, reads the long ones from her book, and has a pose for each.
+  **Ice, for both mages:** press the skill again while its marker is still drifting and the crystal rises right there.
+- **The Summoners' Camp**, a new place on the town map (Down from Recettear; with the cursor on Recettear the map
+  shows the way): the girls camped at the edge of town. A new story scene each day (the label glows when one is
+  waiting) about being stuck in a 3D town with sprites for only left and right, chats any time, and a small gift for
+  the shop once a day, from a menu like the Merchants' Guild's with one of the girls as host. Everyone speaks from a
+  framed portrait. A visit takes time like any town stop. In widescreen the camp's background is widened too.
 - **A new dungeon, the Tonkiness Catacombs**: on the guild's dungeon map, highlight Jade Way and press **Up**.
   Five floors of catacomb stone under a night sky, with Fortune Summoners' monsters (slimes, huge bats, skeletal
   soldiers that rise from their bones, ghosts, myconids), its own name on the map, the floor banner and the HUD,
@@ -31,7 +36,7 @@ the game starts with the mod (the loader asks first; about 110 MB in `mod_data\s
 
 ## Install
 
-Install the [Recettear Mod Loader](https://github.com/Francesco149/recettear-mod-loader) (a version with mod API 1.23 or newer), then add this mod from the launcher's Browse tab. At the next start the loader asks whether to run the
+Install the [Recettear Mod Loader](https://github.com/Francesco149/recettear-mod-loader) (a version with mod API 1.24 or newer), then add this mod from the launcher's Browse tab. At the next start the loader asks whether to run the
 conversion; say Yes. If Fortune Summoners isn't found through Steam, set its folder in the mod's settings
 (`summoners.sotes_dir` in `rml_mods.cfg`).
 
@@ -49,7 +54,8 @@ The mod holds only rules and code; every reusable piece is in the loader core (M
 | a new adventurer on a retail slot | `mod.game.adventurers.add` |
 | a new dungeon on a retail dungeon's floors, its enemies, skins, textures, music | `mod.game.dungeons.add` |
 | another adventurer's moveset, Lua move scripts, hit rules | `adventurers.add{moveset, moves, hits}` |
-| a place on the town map with its own scenes | `mod.game.town.add_place`, `mod.game.dialog.source` |
+| attack clips with their own timing, the pose of a retail move, a skill press handled by the mod | `sprites.pack{extra}`, `adventurers.add{anims, on_skill}` |
+| a place on the town map with its own scenes, a menu in the guild's style | `mod.game.town.add_place`, `mod.game.dialog.source`, `mod.ui.native.list_menu` |
 | names the game draws from pictures | `mod.image.text`, `mod.assets.extract / replace` |
 | music | `mod.media.to_wav`, `mod.game.audio.load_track / set_track` |
 

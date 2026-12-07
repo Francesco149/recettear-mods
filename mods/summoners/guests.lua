@@ -13,7 +13,7 @@ local D = not PREBUILD and mod.game.dungeons or nil
 local function step(f, what) if PREBUILD then PREBUILD(f, what) end end
 local DATA = mod.data_dir
 local CACHE = DATA .. 'cache\\'
-local CACHE_VERSION = 10          -- bump when a sprite / picture recipe below changes
+local CACHE_VERSION = 11          -- bump when a sprite / picture recipe below changes
 
 local function log(...) mod.log(...) end
 
@@ -63,7 +63,7 @@ local function sprite(name, ent, clips, opts)
   local v = fs.read(stamp)
   if v == tostring(CACHE_VERSION) and fs.exists(spr) then
     local def = S.load(spr)
-    if def then def.map = opts.map return def end
+    if def then def.map, def.extra = opts.map, opts.extra return def end
   end
   local frames, index, anims = {}, {}, {}
   for clip, ids in pairs(clips) do
@@ -82,7 +82,7 @@ local function sprite(name, ent, clips, opts)
   if #frames == 0 then log('summoners: no frames for ' .. name) return nil end
   -- SotES frames face right; retail's sheets face left in the side banks (its leaf mirrors facings 0..4): flipped
   local def, err = S.pack(frames, anims, { atlas = CACHE .. name .. '.tga', scale = opts.scale or 100, map = opts.map,
-                                           flip = opts.flip ~= false })
+                                           extra = opts.extra, flip = opts.flip ~= false })
   if not def then log('summoners: pack ' .. name .. ': ' .. tostring(err)) return nil end
   S.save(def, spr)
   fs.write(stamp, tostring(CACHE_VERSION))
@@ -234,15 +234,18 @@ local function hud_face(who, base, i, donor)
   return out
 end
 
--- ── movesets (loader 1.23: adventurers moveset / moves / hits) ──────────────────────────────────────────────
--- Arche (Louie's slot): her own sword script on Louie's attack state — a three-hit combo (A again after each hit),
--- and A held after the first swing charges a flame thrust (release once the flash shows).  Louie's two skills stay.
--- Retail's swing (0x49831c): anim 3, crit roll at tick 1 (flash at 3), the sword record (kind 2, 84 on a crit) at 4,
--- skills chain after a connected hit, done at 25 / 30.
+-- ── movesets (loader 1.24: adventurers moveset / moves / hits / anims / on_skill, sprite extra animations) ─────
+-- Each guest's attack clips are her own Fortune Summoners frames with their own timing, in the free animation rows of
+-- the base's sprite (`extra`, rows 8..): a Lua move plays them by name, and `anims` shows them over retail's moves.
+-- Arche (Louie's slot): her own sword script on Louie's attack state — a three-hit combo (A again after each hit):
+-- an overhead slash, a rising slash, a turning sweep; A held after the first swing charges (sword drawn back) a flame
+-- thrust (release once the flash shows).  Louie's two skills stay, as her somersault slash and a slash that throws
+-- the wave.  Retail's swing (0x49831c): anim 3, crit roll at tick 1 (flash at 3), the sword record (kind 2, 84 on a
+-- crit) at 4, skills chain after a connected hit, done at 25 / 30.
 local ARCHE_SEG = {
-  { hit = 4, len = 20, anim = 3, power = 1.0, push = 0.06 },
-  { hit = 4, len = 20, anim = 5, power = 1.25, push = 0.10 },
-  { hit = 6, len = 30, anim = 4, power = 1.7, push = 0.20, spin = true },
+  { hit = 4, len = 20, anim = 'slash1', power = 1.0, push = 0.06 },
+  { hit = 4, len = 20, anim = 'slash2', power = 1.25, push = 0.10 },
+  { hit = 6, len = 30, anim = 'slash3', power = 1.7, push = 0.20, spin = true },
 }
 local LOUIE_VOICE = { attack = 'bin/se/02li/action/02li_01.bin', crit = 'bin/se/02li/action/02li_04.bin',
                       skill = 'bin/se/02li/action/02li_06.bin' }
@@ -255,13 +258,13 @@ local function arche_attack(m)
     C.next = nil
     C.phase = nxt == 'thrust' and 'thrust' or 'swing'
     if C.phase == 'thrust' then
-      m.anim(0); m.anim(4); m.inv(24); m.push(0.42, 12)
+      m.anim('thrust', true); m.inv(24); m.push(0.42, 12)
       m.particle(44, 0, 1.2, 0, 1.4, 1); m.se(342); m.voice(LOUIE_VOICE.skill)
     else
       C.seg = nxt == 'combo' and math.min(C.seg + 1, #ARCHE_SEG) or 1
       C.want, C.charge = false, 0
       local S = ARCHE_SEG[C.seg]
-      m.anim(0); m.anim(S.anim)
+      m.anim(S.anim, true)
       m.crit_roll()
       m.push(S.push, 8)
     end
@@ -299,9 +302,46 @@ local function arche_attack(m)
   if t > S.hit then
     if m.connected() and m.skill_keys() then C.seg = 0 return end
     if C.want and t >= S.hit + 5 then C.next = 'combo'; m.restart() return end
-    if C.seg == 1 and t == S.hit + 8 and m.held(m.A) and not C.want then C.phase = 'charge'; m.anim(0); m.anim(4) return end
+    if C.seg == 1 and t == S.hit + 8 and m.held(m.A) and not C.want then C.phase = 'charge'; m.anim('charge', true) return end
   end
   if t >= S.len then C.seg = 0; m.done() end
+end
+-- Caillou's moves under Sana and Stella (0x497e3a: A held = anim 4 while the charge counts; released under 45 = the
+-- staff swing, anim 3, its record at tick 12; at 45 or more = the charged bolt, anim 3, record at tick 20; his skills:
+-- anim 4 from tick 1, anim 3 from tick 10, the record at 26).  `poses` = which of the guest's clips each shows.
+local function caster_anims(poses)
+  return function(state, anim, m)
+    if state == 'attack' then
+      if anim == 4 then return poses.charge end
+      if anim == 3 then return m.charge() >= 45 and poses.release or poses.swing end
+    elseif state and state:sub(1, 5) == 'skill' then
+      if anim == 4 then return poses.chant end
+      if anim == 3 then return poses[state] or poses.release end
+    end
+  end
+end
+-- The ice skill (Caillou's second: record 97, a marker that drifts ahead for 70 ticks before the crystal rises where
+-- it is): pressing the skill again while the marker is out raises the crystal at once, there, instead of casting
+-- another (timer +0x98 → 67: retail's own shards at 68.., the crystal at 70).
+local function ice_marker(m)
+  for _, r in ipairs(m.records(97)) do
+    local t = mod.mem.read_i32(r + 0x98) or 999
+    if t >= 4 and t < 66 then return r end
+  end
+end
+local function ice_detonate(m)
+  local r = ice_marker(m)
+  if not r then return false end
+  mod.mem.write_i32(r + 0x98, 67)
+  m.se(322)
+  return true
+end
+local function caster_on_skill(k, m)
+  if k == 2 and ice_detonate(m) then return false end
+end
+local function caster_ice(m)            -- the cast itself: retail's, plus the same press while still casting
+  m.retail()
+  if m.t > 30 and m.pressed(0x400) then ice_detonate(m) end
 end
 -- Sana (Caillou's slot: his staff, charge and five skills): water and wind.  The staff and her charged shot splash
 -- (particle 145, retail's water splash); the charged shot flies as three bolts; skill 1 is her own Wind Cutter (three
@@ -314,7 +354,7 @@ local SANA_HITS = {
 local CAILLOU_SKILL_VOICE = 'bin/se/04ca/skill/04ca_08a.bin'
 local function sana_wind(m)
   local t = m.t
-  if t == 1 then m.anim(0); m.anim(4); m.inv(12) end
+  if t == 1 then m.anim('twirl', true); m.inv(12) end
   if t == 6 then m.particle(145, 0, 0.2, 0, 0.5, 10) end
   if t == 14 then
     m.se(343); m.voice(CAILLOU_SKILL_VOICE)
@@ -332,23 +372,64 @@ local GIRLS = {
   arche = { base = 0, ent = 'arche', sheet = 2, scale = 150, title = 'Swordswoman Arche', name = 'Arche', bust = 1,
     profile = { 'Arche', 'A summoner girl from Tonkiness.', 'Fights with a sword; short-tempered.', 'Uses swords, shields and armor.' },
     clips = { idle = { 0, 1, 2, 3 }, run = { 16, 17, 18, 19, 20, 21 }, damage = { 38, 39, hold = true },
-              attack = { 160, 161, 162, 163 }, rush = { 112, 113 }, swing = { 162, 163 } },
-    map = { [0] = 'idle', 'run', 'damage', 'attack', 'rush', 'swing' }, moves = { attack = arche_attack },
+              slash1 = { 104, 105, 106, 107, 108 },          -- sword back, raised, cut down into a low lunge
+              slash2 = { 160, 161, 162, 163, 164 },          -- from the hip up across to overhead
+              slash3 = { 168, 169, 170, 171, 172 },          -- a turn (back to the camera), the sweep, the lunge
+              charge = { 146, 147 },                         -- sword drawn far back
+              thrust = { 112, 113, 117, 118, 119 },
+              somer = { 136, 137, 138, 139, 140, 141, 142 }, -- the somersault slash (Louie's jumping spin)
+              wave = { 104, 105, 106, 107 } },
+    map = { [0] = 'idle', 'run', 'damage', 'slash1', 'thrust', 'slash2' },
+    extra = { [8] = { anim = 'slash1', dur = { 2, 1, 5, 5, 8 } }, [9] = { anim = 'slash2', dur = { 1, 2, 4, 5, 8 } },
+              [10] = { anim = 'slash3', dur = { 2, 2, 1, 6, 8 } }, [11] = { anim = 'charge', dur = 5, loop = true },
+              [12] = { anim = 'thrust', dur = { 1, 2, 3, 3, 8 } }, [13] = { anim = 'somer', dur = { 4, 3, 3, 3, 3, 3, 8 } },
+              [14] = { anim = 'wave', dur = { 6, 5, 6, 8 } } },
+    moves = { attack = arche_attack }, anims = { skill1 = { [3] = 'somer' }, skill2 = { [3] = 'wave' } },
     stats = { lv1 = { hp = 22, sp = 12, at = 11, df = 9, mt = 5, mf = 5 }, lv100 = { hp = 470, sp = 120, at = 98, df = 90, mt = 55, mf = 70 } },
     fee = { base = 60, per = 100 } },
   sana = { base = 2, ent = 'sana', sheet = 1, scale = 150, title = 'Mage Sana', name = 'Sana', bust = 1,
     profile = { 'Sana', 'A gentle summoner of water and wind.', 'Strong magic, weak in a brawl.', 'Uses staves, robes and charms.' },
     clips = { idle = { 0, 1, 2, 3 }, run = { 16, 17, 18, 19, 20, 21 }, damage = { 38, 39, hold = true },
-              attack = { 64, 65, 66, 67 }, cast = { 120, 121, 122, 123 } },
-    map = { [0] = 'idle', 'run', 'damage', 'attack', 'cast' }, hits = SANA_HITS, moves = { skill1 = sana_wind },
+              attack = { 64, 65, 66, 67 }, cast = { 120, 121, 122, 123 },
+              staff = { 65, 66, 68, 69, 70, 71 },            -- staff over the head, down, a low strike
+              book = { 80, 81, 82, 83, 84 },                 -- reading the spell
+              point = { 72, 73, 74, 75, 76 },                -- staff over the shoulder, the hand points
+              poke = { 85, 86, 77, 78 },                     -- a staff thrust
+              twirl = { 88, 89, 90, 91, 92 },                -- the staff swung level overhead
+              pray = { 132, 133, 134, 135 } },
+    map = { [0] = 'idle', 'run', 'damage', 'attack', 'cast' },
+    extra = { [8] = { anim = 'staff', dur = { 4, 4, 3, 3, 4, 8 } }, [9] = { anim = 'book', dur = 6, loop = true },
+              [10] = { anim = 'point', dur = { 5, 6, 5, 4, 8 } }, [11] = { anim = 'poke', dur = { 6, 8, 5, 8 } },
+              [12] = { anim = 'twirl', dur = { 4, 4, 3, 3, 8 } }, [13] = { anim = 'pray', dur = { 5, 6, 6, 8 } } },
+    hits = SANA_HITS, moves = { skill1 = sana_wind, skill2 = caster_ice }, on_skill = caster_on_skill,
+    anims = caster_anims({ swing = 'staff', charge = 'book', release = 'point', chant = 'book', skill2 = 'point',
+                           skill3 = 'poke', skill4 = 'pray', skill5 = 'twirl' }),
     stats = { lv1 = { hp = 12, sp = 55, at = 5, df = 6, mt = 13, mf = 15 }, lv100 = { hp = 200, sp = 720, at = 50, df = 66, mt = 104, mf = 98 } },
     fee = { base = 220, per = 100 } },
   stella = { base = 1, ent = 'stella', sheet = 1, scale = 150, title = 'Sorceress Stella', name = 'Stella', bust = 1,
     profile = { 'Stella', 'A proud young sorceress.', 'Quick on her feet, sharp spells.', 'Uses daggers, robes and charms.' },
     clips = { idle = { 0, 1, 2, 3, 4 }, run = { 16, 17, 18, 19, 20, 21 }, damage = { 38, 39, hold = true },
-              attack = { 144, 145, 146 }, rush = { 147, 148 }, stitch = { 149, 150, 151 }, block = { 31 } },
-    -- on Caillou's moveset (chr 28: 0 idle, 1 run, 2 damage, 3 staff swing, 4 charge; 6 = Charme's guard / poses)
-    moveset = 2, map = { [0] = 'idle', 'run', 'damage', 'attack', 'stitch', 'rush', 'block' },
+              attack = { 104, 105, 106, 107 }, focus0 = { 144, 145, 146 }, block = { 31 },
+              dagger = { 104, 105, 106, 107, 108 },          -- a step, a turn, the dagger out, the cut
+              focus = { 144, 145, 146, 145 },                -- eyes shut, hair lifting: gathering the spell
+              throw = { 64, 65, 66, 67 },                    -- the arm swung up and out
+              book = { 80, 81, 82, 83, 84 },                 -- reading the spell
+              flourish = { 72, 73, 74, 75, 76 },             -- arms wide, a turn
+              strike = { 96, 97, 98, 99, 100, 101 },         -- the hand raised, brought down, the burst
+              push = { 68, 69, 70, 71 },                     -- both hands thrown forward
+              twirl = { 147, 148, 149, 150, 151, 152, 153 },
+              proud = { 120, 121, 122, 123 } },              -- the hair flip
+    -- on Caillou's moveset (chr 28: 0 idle, 1 run, 2 damage, 3 staff swing, 4 charge; 6 = the guard, keyed by her slot)
+    moveset = 2, map = { [0] = 'idle', 'run', 'damage', 'attack', 'focus0' },
+    extra = { [6] = { anim = 'block', dur = 20 },
+              [8] = { anim = 'dagger', dur = { 5, 5, 5, 6, 8 } }, [9] = { anim = 'focus', dur = 7, loop = true },
+              [10] = { anim = 'throw', dur = { 8, 8, 4, 8 } }, [11] = { anim = 'book', dur = 5, loop = true },
+              [12] = { anim = 'flourish', dur = { 4, 4, 5, 5, 8 } }, [13] = { anim = 'strike', dur = { 4, 4, 4, 4, 5, 8 } },
+              [14] = { anim = 'push', dur = { 6, 10, 6, 8 } }, [15] = { anim = 'twirl', dur = { 3, 3, 3, 3, 3, 3, 8 } },
+              [16] = { anim = 'proud', dur = { 5, 5, 5, 8 } } },
+    moves = { skill2 = caster_ice }, on_skill = caster_on_skill,
+    anims = caster_anims({ swing = 'dagger', charge = 'focus', release = 'throw', chant = 'book', skill1 = 'flourish',
+                           skill2 = 'strike', skill3 = 'push', skill4 = 'twirl', skill5 = 'proud' }),
     stats = { lv1 = { hp = 15, sp = 18, at = 8, df = 7, mt = 10, mf = 11 }, lv100 = { hp = 330, sp = 260, at = 85, df = 80, mt = 75, mf = 82 } },
     fee = { base = 110, per = 100 } },
 }
@@ -393,7 +474,7 @@ end
 local added = {}
 for who, g in pairs(GIRLS) do
   if M.entities[g.ent] then
-    local def = sprite(who, g.ent, g.clips, { scale = g.scale, map = g.map, sheet = g.sheet })
+    local def = sprite(who, g.ent, g.clips, { scale = g.scale, map = g.map, sheet = g.sheet, extra = g.extra })
     step(0.1 + 0.1 * #added, 'Guests: ' .. g.name)
     local vo = voices(who, g.base)
     if g.moveset then                     -- the donor's action code plays the donor's clips too
@@ -402,7 +483,7 @@ for who, g in pairs(GIRLS) do
     local def_ = { id = who, base = g.base, name = g.name, title = g.title, profile = g.profile,
                    portrait = standee(who, g.bust), sprite = def, stats = g.stats, fee = g.fee,
                    textures = { ['bmp/hpmp_base.tga'] = hud_face(who, g.base, g.bust, g.moveset) },
-                   voices = vo, moveset = g.moveset, moves = g.moves, hits = g.hits }
+                   voices = vo, moveset = g.moveset, moves = g.moves, hits = g.hits, anims = g.anims, on_skill = g.on_skill }
     local ok, err = true, nil
     if A then ok, err = A.add(def_) end
     if ok then added[#added + 1] = who else log('summoners: ' .. who .. ': ' .. tostring(err)) end
