@@ -58,7 +58,8 @@ mod.on_frame(function()
   end
   if st == nil then return end
   next_check = math.huge
-  if st == 0 then
+  -- success = exit 0, or a complete progress line (a crash in a library's exit-time teardown after the work is done)
+  if st == 0 or (frac == "1.0000" and msg and msg:match("^done:.* 0 failed")) then
     local w = io.open(done_flag, "w"); if w then w:write(key, "\n"); w:close() end
     local n = A.reload("bmp/*")
     mod.log(("hd-textures: pack done, %d resident pictures reloaded"):format(n or 0))
