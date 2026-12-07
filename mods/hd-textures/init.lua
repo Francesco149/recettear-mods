@@ -34,7 +34,9 @@ mod.fs.mkdir(pack)
 local args = { "build", "--game", mod.fs.game_dir, "--out", pack, "--bin", bin, "--models", bin .. "models",
                "--scale", tostring(scale), "--include", "bmp/", "--progress", pack .. "progress.txt" }
 if not sprites then args[#args + 1] = "--exclude"; args[#args + 1] = "bmp/chr/" end
-if cfg.get("device") == "cpu" then args[#args + 1] = "--cpu" end
+local dev = cfg.get("device")
+if dev == "classic" then args[#args + 1] = "--classic"
+elseif dev == "cpu-ai" then args[#args + 1] = "--cpu"; args[#args + 1] = "--cpu-ai" end
 local id, err = mod.proc.spawn(exe, args, { cwd = pack })
 if not id then mod.log("hd-textures: cannot start rml-hd: " .. tostring(err)) return end
 mod.log("hd-textures: building " .. pack)
