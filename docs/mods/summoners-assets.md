@@ -21,11 +21,12 @@ clean cells, and palette variants apply.
 | file | old EN (Steam 203510, "enold") | Special Edition (Steam 1381770, "SE") | what we read |
 |---|---|---|---|
 | `sotes.exe` / SE `sotes_en.exe` (EN), `sotes.exe` (JP) | SteamStub | SteamStub | `.rsrc` DATA: party sheets; `.rdata`: animation clips + palette-variant tables |
-| `sotesd.dll` | 759 DATA + 436 WAVE | 757 DATA + 467 WAVE | every other sprite / portrait / tile / background |
+| `sotesd.dll` | 759 DATA + 436 WAVE | 757 DATA + 467 WAVE | every other sprite / portrait / tile / background; WAVE: combat voices (§5h) |
 | `sotesd_en.dll` | — | 11 DATA | SE's localized images (name-labelled faces, title text) |
 | `sotesw.dll` | 47 DATA (46 WMA) | same layout, different bytes | BGM |
-| `sotesp.dll` | 1 DATA + 31 WAVE | 14 DATA + 42 WAVE (+2 WMA: 1051, 24001) | a palette seed; SFX |
-| `sotesx_d2.dll`, `_d3`, `_s` | — | SE extras (arranged BGM, voices) | not needed |
+| `sotesp.dll` | 1 DATA + 31 WAVE | 14 DATA + 42 WAVE (+2 WMA: 1051, 24001) | a palette seed; SFX; a few combat voices (§5h) |
+| `sotesx_d2.dll`, `_d3` | — | SE extras (arranged BGM, art) | `_d2` 21003 (art) |
+| `sotesx_s.dll` | — | 1448 WAVE (JP voices: dialogue + deluxe combat) | deluxe combat voices (§5h) |
 
 **SteamStub:** only `.text` is encrypted. Packed and unpacked exes have byte-identical `.rdata`, `.data` and
 `.rsrc` sections (verified on both editions: 0 differing pages). Everything this spec needs lives in `.rsrc`
@@ -404,6 +405,174 @@ For a 3D floor/wall retexture, crop these (x, y, w, h in px):
   - BGM room kinds;
   - monster death (engine behaviour, no art);
   - the Wyvern's part composition (code).
+
+### 5h. Combat voices
+
+Every party member has a **voice set**: up to 75 numbered *groups* (one per action). A cue plays one line of the
+group at random. The lines come from the exe's **voice-line table**: 36-byte `.rdata` rows, ended by code 0.
+
+| edition | table VA | rows |
+|---|---|---|
+| enold | `0x691018` | 283 |
+| SE-EN (`sotes_en.exe`) | `0x65b0e8` | 294 |
+| SE-JP (`sotes.exe`) | `0x6590e8` | 294 |
+
+Readers: the per-character voice init `0x4289f0` (enold) and the SE boot sound registrar `0x59b3b0` (current
+SE-EN build).
+
+| off | type | field |
+|---|---|---|
+| +0x00 | u32 | character code: 50010 Arche, 50011 Sana, 50012 Stella, 50013 Chiffon |
+| +0x04 | u16 | group (the action) |
+| +0x08 | u16 | sound-slot index (sys+0x364 table; edition-specific) |
+| +0x0a | u16 | **non-deluxe WAVE id** (0 = none) |
+| +0x0c | i32 | cooldown ms |
+| +0x18 | i32 | **non-deluxe bank**: 0 `sotesd.dll`, -1 `sotesp.dll`, 1 the exe itself |
+| +0x1c | u16 | **deluxe WAVE id** in `sotesx_s.dll` (0 or 0x7fff = no deluxe line) |
+| +0x20 | i32 | volume bias |
+
+- **Banks.**
+  - "Non-deluxe" = the original combat grunts, in every edition. Mostly `sotesd`; a few rows use `sotesp` or the exe.
+  - "Deluxe" = re-recorded lines in `sotesx_s.dll`. Only the SE ships that file, and only the JP-SE engine loads it
+    natively (`game-editions-and-voice.md`).
+- **Format.** All clips are standard RIFF WAVE: PCM, mono, 22050 Hz, 16-bit, 0.1–4.8 s. They are resource type
+  `"WAVE"`, integer ids, one language (1041). `setup.lua`'s `PE:resource` only walks type `"DATA"`. It needs a
+  type parameter before it can read these.
+- **Shared ids.** Non-deluxe ids and bytes are the **same in enold and SE**. All 186 shared clips are byte-identical.
+  So one id table serves both editions.
+- **Group numbers.**
+  - Groups ≤ 26 and 72 mean the same thing in every edition.
+  - The SE renumbered the skill groups (Arche +2, Sana +3, Stella +3..+5) and added new ones. Key on **(character,
+    clip id)**, not on the group.
+  - The table below uses SE groups. SE-JP has the same rows as SE-EN.
+
+Common groups (identified from the cue sites in the enold engine; transcribed by Gemini 4 Hydrogen (`transcripts.tsv` in the listening set) and spot-checked blind):
+
+| grp | action | cue site (enold) |
+|---|---|---|
+| 1 / 2 / 3 / 4 / 5 | attack shouts ("ei!", "haa!", "yaa!", "taa!") | Arche: sword skills (`0x461790`): 1 Snap Slash / Snap Thrust, 2 Thrust / Arcing Slash, 3 Combo Wide Slash, 4 Combo Slash / Wind Thrust, 5 Knight's Thrust / Leaping Slash. Sana / Stella (`0x45e830`): 1 the staff swing (Sana) / Stab (Stella), 3 / 5 the Water Shoot / Fire Handling variants |
+| 6 | Fire Handling's rising column (Stella), Chiffon's attack | `0x45e830`, `0x456d30` |
+| 7 | evade (Arche's backward roll, the Leap Back flip) | `0x461790`, `0x45e830`, the evade handlers |
+| 8 | Arche pushing a crate (after 40 ticks) | pose 114 |
+| 9 | hurt (the flinch) | `0x442a70` poses 0x68..0x6a, `0x457ff0` 98 / 99 |
+| 11 | knocked down: the stagger meter breaks (pose 107, then "fallen" on landing) | `0x457ff0` |
+| 12 | **KO** (the death pose 111 / 115) and the blown-back fall 112 | `0x457ff0` |
+| 13 | fell into a pit / off the map, respawned | `0x4895c0` |
+| 16 | falls asleep (the sleep status, pose 117) | `0x442a70` |
+| 17 | hurt by fire (hit kind 8 / 14, 20 %), or a lava pit ("atsui!") | `0x457ff0` / `0x4895c0` |
+| 18 | hurt by ice (hit kind 12, 20 %), or another pit ("tsumetai!") | same |
+| 19 | hurt by hit kind 13 / 16 (always) | `0x457ff0` |
+| 21 | battle start: foes near, the top threat < 40 | `0x58e780` (the party broadcaster `0x409520`) |
+| 22 | battle start against a strong foe (threat ≥ 40) | same |
+| 23 | victory fanfare ("daishouri!"; boss / event won, BGM 31) | `0x408730(0)` from the story scripts |
+| 24 | Mark of Heroism obtained (BGM 30) | `0x408730(1)` |
+| 25 / 26 | Sana / Stella pose 10, crouching on the ground: 25 "eetto..." (um...), then 26 queued "atta!" (found it!) | `0x45e830` pose 10 |
+| 72 | **level up** ("reberu ga agatta!") | `0x55fdb0` (enold group 67) |
+| 20 | sleep loop: no audio in either bank | — |
+
+Ids per character, as **non-deluxe / deluxe**. A bare id is in `sotesd`; `p` = `sotesp`, `x` = the exe; deluxe is
+always `sotesx_s`.
+
+**Arche (50010)**
+
+- **attack:** 1: 1341,1342 / 2235,2236 · 2: 1551,1552 / 2237,2238 · 3: 1343,1553,1554 / 2239,2240,2241 ·
+  4: 1567,1568 / 2244,2245 · 5: 1344,1345 / 2242,2243
+- **evade / effort:** evade 7: 1626,1627,1628 / 2246,2247,2248 · crate 8: 1629,1630 / 2279,2455
+- **hurt / down:** hurt 9: 1304,1305,1346,1560,1561 / 2255..2259 · knockdown 11: 1347,1348,1564 / 2273,2274,2275 ·
+  **KO 12: 1562,1563 / 2260,2261** · fell 13: 1579,1580,1581 / 2269,2270,2271 · asleep 16: 1578 / 2268 ·
+  fire 17: 1575 / 2264 · ice 18: 1584 / 2263 · 19: 1576,1577 / 2265,2266
+- **events:** battle 21: 1569,1570,1571 / 2249,2250,2251 · strong foe 22: 1572,1573 / 2252,2253 ·
+  **victory 23: 1574 / 2254** · heroism 24: 1582 / 2272 · **level up 72: 1349,1583 / 2276,2277**
+- **skills:**
+  - Downstab 29: 1555,1556 / 2228,2241
+  - Wind Thrust 30: 1559 / 2234
+  - Twirling Slash 31 ("shinkuugiri!"): p1008 / 2233
+  - The Full Moon 32 ("engetsu!"): p1007 / 2231
+  - Final Combo Slash 34 (SE only; pose 10123, says "shouryuuken!"): p22004 / 2242
+  - Buster Tornado 58+59 ("basutaa!" + "toruneedo!"; code: Buster Tornado II): 1565+1566 / 2278+2454
+  - Unison with Chiffon 70+71 ("kaze yo waga chikara to nare" + "yunizon!"): 1307+1308 / 2280+2456
+  - Cartwheel / Wide Slash / Jumpkick (33) are silent.
+
+**Sana (50011)**
+
+- **attack:** 1: 1386..1390 / 2281..2285 · 3: 1391..1394 / 2286..2289 · 5: 1395,1396,1397 / 2290,2291,2292
+- **evade 7:** p1009,2011,p1010,2013 / 2293..2296
+- **hurt / down:** hurt 9: 1311,1312,1328,1329,1330 / 2303..2307 · knockdown 11: 1359,1360,1361 / 2321,2322,2323 ·
+  **KO 12: 1351,1352 / 2308,2309** · fell 13: 1369,1370,p1012 / 2317,2318,2319 · asleep 16: 1358,1373 / 2315,2316 ·
+  fire 17: 1354 / 2311 · ice 18: 1353 / 2310 · 19: 1355,1356,1357 / 2312,2313,2314
+- **events:** battle 21: 1363 / 2297 · strong foe 22: 1364,p1011 / 2298,2299 · **victory 23: 1366 / 2300** ·
+  heroism 24: 1372 / 2320 · crouch 25 / found-it 26: 1415 / 2349, 1414 / 2348 · **level up 72: 1362 / 2324**
+- **spells:**
+  - Heal Water I–III 35: 1331,1413 / 2332,2333
+  - Diamond Dust I–III 36: 1334,1399 / 2326,2327
+  - Disillusion 38: 1333 / 2328
+  - Antidote 39: 1398 / 2325
+  - Illusion 40: 1400 / 2334
+  - Mermaid Robe 41: 1401 / 2335
+  - Teleportation 42: 1633 / 2343
+  - Force Field 44: 1778 / 2329
+  - Turbid Squall 45: 1779 / 2342
+  - Splash 49: 1788 / 2341
+  - Water Blow 51: 1945 / 2344
+  - Heal Mist 52: 2242,2243 / 2330,2331
+  - Crystal Bloom 53 (SE only): p22005,p22006,p22007 / —
+  - Mirror Image 54: 1402 / 2336
+  - Shield 55: 1403 / 2338
+  - Sleep Mist 56: 1404,1405 / 2339,2340
+  - Revival 57: 1406 / 2337
+- **SE only:** "Sana is under attack!" call 27 (Arche leads): x22001,x22002 / —, and 28 (another leader):
+  x22003,x22004 / —. Both are cued from `0x4957d0`.
+
+**Stella (50012)**
+
+- **attack:** 1: 1314,1315,1458 / 2393,2394,2395 · 3: 1459,1460 / 2396,2397 · 5: 1461,1462 / 2398,2399 ·
+  6: 1463,1464 / 2400,2401
+- **evade 7:** 1484,1485,1486 / 2402,2403,2404
+- **hurt / down:** hurt 9: 1317,1318,1466,1467,1468 / 2411..2415 · knockdown 11: 1469,1470,1471 / 2429,2430,2431 ·
+  **KO 12: 1489,1490,1491 / 2416,2417,2418** · fell 13: 1481,1482,1483 / 2425,2426,2427 ·
+  asleep 16: 1476,1477 / 2423,2424 · fire 17: 1473 / 2420 · ice 18: 1472 / 2419 · 19: 1474,1475 / 2421,2422
+- **events:** battle 21: 1478,1479,1480 / 2405,2406,2407 · strong foe 22: 1585,1586 / 2408,2409 ·
+  **victory 23: 1487 / 2410** · heroism 24: 1587 / 2428 · crouch 25 / found-it 26: 1589,1590 / 2451,2452, 1588 / 2450 ·
+  **level up 72: 1488 / 2432**
+- **spells:**
+  - Phoenix I/II 37: 1750 / 2446
+  - Illusion 40: 1783 / 2442
+  - Interceptor 46: 1984 / 2444
+  - Shooting Star 47 (SE only): p22002,p22003 / —
+  - Cerberus 48: 2305 / 2434
+  - Life Force 50: 1780 / 2445
+  - Dancing Swords 63 (SE only): p22001 / —
+  - Blade 64: 1492 / 2433
+  - Chaser I–III 65: 1493,1494 / 2436,2435
+  - Disintegrate 66: 1495 / 2437
+  - Explosion I/II 67: 1496,1497 / 2439,2438
+  - Fire Wall I/II 68: 1498,1499 / 2441,2440
+  - Inferno 69: 1500 / 2443
+
+**Chiffon (50013)**
+
+- attack 6: 1789,1790,1792,1793 / 2350..2353
+- 14 ("sonnaaa!", queued in her handler `0x456d30`): 1794 / 2360
+- battle 21: 1729,1730,1731 / 2354,2355,2356 · strong foe 22: 1732,1733 / 2357,2358
+- victory 23: 1734 / 2359 · heroism 24: 1735 / 2361
+- Unison 71 ("yunizon!"): 1791 / 2362
+
+**Edition caveats:**
+
+- **enold:** has every non-deluxe id above except the `p22xxx` / `x22xxx` SE additions (SE-only skills and the call
+  for help). It has no `sotesx_s`, so there are no deluxe lines.
+- **SE:**
+  - Ships both banks. `sotesp 22001..22007` and the SE exe's own WAVE 22001..22005 are different resources with
+    overlapping ids, so pick the module by the bank column.
+  - The SE-only rows have no deluxe line. Deluxe 0 means nothing is registered. 0x7fff means deliberately silent in
+    deluxe mode.
+- **Deluxe is the voice the JP-SE engine plays by default.** EN-SE `sotes_en.exe` plays the non-deluxe set unless the
+  OpenSummoners `ennse_voice` patch is installed.
+- **For a Recettear guest:** attack = 1 (or 1–5), hurt = 9, KO = 12, victory = 23, level up = 72, battle start =
+  21. Offer deluxe when `sotesx_s.dll` is present, else non-deluxe.
+
+Reference listening set: `/mnt/ephemeral/recettear-mod-loader/summoners-voices/` (`index.tsv`, `transcripts.tsv`, `index.html`, one WAV
+per id: `<who>/<action>_<module>_<id>.wav`).
 
 ## 6. Running the prototype
 
