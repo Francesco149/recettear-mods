@@ -8,7 +8,7 @@ local image, fs = mod.image, mod.fs
 local S, A, D = mod.game.sprites, mod.game.adventurers, mod.game.dungeons
 local DATA = mod.data_dir
 local CACHE = DATA .. 'cache\\'
-local CACHE_VERSION = 4           -- bump when a sprite / picture recipe below changes
+local CACHE_VERSION = 7           -- bump when a sprite / picture recipe below changes
 
 local function log(...) mod.log(...) end
 
@@ -107,7 +107,7 @@ local function cut_panel(img)
     if seen[p] == 0 then
       seen[p] = 1
       local o = 4 * p
-      if near(o, 26) then
+      if near(o, 9) then
         px[o + 3] = 0
         local x, y = p % w, math.floor(p / w)
         if x > 0 then stack[#stack + 1] = p - 1 end
@@ -116,6 +116,21 @@ local function cut_panel(img)
         if y < h - 1 then stack[#stack + 1] = p + w end
       end
     end
+  end
+  -- the panel's frame: thin beige lines (≤ 3 px between transparent pixels), three passes
+  local function clear(x, y) return x < 0 or y < 0 or x >= w or y >= h or px[4 * (y * w + x) + 3] == 0 end
+  for _ = 1, 3 do
+    local kill = {}
+    for y = 0, h - 1 do for x = 0, w - 1 do
+      local o = 4 * (y * w + x)
+      local r, g, b, a = px[o], px[o + 1], px[o + 2], px[o + 3]
+      if a > 0 and r > 120 and r >= b and math.max(r, g, b) - math.min(r, g, b) < 60 then
+        local hor = (clear(x - 1, y) or clear(x - 2, y) or clear(x - 3, y)) and (clear(x + 1, y) or clear(x + 2, y) or clear(x + 3, y))
+        local ver = (clear(x, y - 1) or clear(x, y - 2) or clear(x, y - 3)) and (clear(x, y + 1) or clear(x, y + 2) or clear(x, y + 3))
+        if hor or ver then kill[#kill + 1] = o end
+      end
+    end end
+    for _, o in ipairs(kill) do px[o + 3] = 0 end
   end
   return img
 end
@@ -273,6 +288,89 @@ local function boss_plate()
   end)
 end
 
+-- Jade Way's forest → catacomb stone (xfile/mori_dun: the stage's mesh textures, 256×256 unless said): each made once
+-- from a SotES tile sheet (manifest tiles: crop rects) or from retail's own picture, recoloured.
+local function tile_sheet(res) local t = M.tiles[res] or M.tiles[tostring(res)] return t and sheet(t.file), t end
+local function rect(t, kind, i) local r = t and t.rects and t.rects[kind] and t.rects[kind][i or 1]
+  return r and { r.x or r[1], r.y or r[2], r.w or r[3], r.h or r[4] } or nil end
+local function tiled(src, r, W, H, dark)
+  local out = image.new(W, H)
+  local piece = src:crop(r[1], r[2], r[3], r[4])
+  for y = 0, H - 1, r[4] do for x = 0, W - 1, r[3] do out:blit(piece, 0, 0, r[3], r[4], x, y, false) end end
+  if dark then
+    for i = 0, W * H - 1 do
+      local o = 4 * i
+      out.px[o] = math.floor(out.px[o] * dark[1]); out.px[o + 1] = math.floor(out.px[o + 1] * dark[2])
+      out.px[o + 2] = math.floor(out.px[o + 2] * dark[3]); out.px[o + 3] = 255
+    end
+  end
+  return out
+end
+local function withered(path)       -- retail's own picture, desaturated, darkened, a violet cast
+  local raw = mod.assets.extract(path)
+  local img = raw and image.decode(raw)
+  if not img then return nil end
+  for i = 0, img.w * img.h - 1 do
+    local o = 4 * i
+    local r, g, b = img.px[o], img.px[o + 1], img.px[o + 2]
+    if not (r == 0 and g == 255 and b == 0) then          -- keep retail's green key
+      local l = 0.3 * r + 0.55 * g + 0.15 * b
+      img.px[o], img.px[o + 1], img.px[o + 2] = math.floor(l * 0.55 + 18), math.floor(l * 0.5 + 8), math.floor(l * 0.62 + 26)
+    end
+  end
+  return img
+end
+local function stage_textures()
+  local T = {}
+  local function put(path, name, make) local f = cached(name, make) if f then T[path] = f end end
+  local brick, tb = tile_sheet(1052)
+  local cata, tc = tile_sheet(1973)
+  local rock, tr = tile_sheet(1045)
+  local ruin, tu = tile_sheet(1636)
+  if brick and rect(tb, 'wall') then   -- 1973's floor crop has holes between its pieces: 1052's solid brick block instead
+    put('xfile/mori_dun/mori_tuchi.bmp', 'st_floor.tga', function() return tiled(brick, rect(tb, 'wall'), 256, 256, { 0.85, 0.83, 0.9 }) end)
+  end
+  if rock and rect(tr, 'wall') then
+    put('xfile/mori_dun/kusa_floor2.bmp', 'st_ground.tga', function() return tiled(rock, rect(tr, 'wall'), 256, 256, { 0.55, 0.52, 0.62 }) end)
+    put('xfile/mori_dun/kusa_floor.bmp', 'st_ground_s.tga', function() return tiled(rock, rect(tr, 'wall'), 128, 128, { 0.55, 0.52, 0.62 }) end)
+  end
+  if ruin and rect(tu, 'wall') then
+    put('xfile/mori_dun/mori_gake01.bmp', 'st_cliff.tga', function()
+      local r = rect(tu, 'wall')
+      local out = image.new(256, 256)
+      local w = ruin:crop(r[1], r[2], math.min(r[3], 256), r[4])
+      for y = 0, 255, r[4] do out:blit(w, 0, 0, w.w, w.h, 0, y, false) end
+      return out
+    end)
+  end
+  local bg = M.backgrounds[1972] or M.backgrounds['1972']
+  if bg then put('xfile/mori_dun/bg_mori.bmp', 'st_sky.tga', function() local b = sheet(bg.file) return b and b:scale(256, 256) end) end
+  put('xfile/mori_dun/mori_fuchi.tga', 'st_edge.tga', function() return image.new(256, 64) end)
+  for _, n in ipairs({ 'mori_tree01.bmp', 'mori_tree02.bmp', 'w_kusa03_s.bmp', 'w_n_kusa04_s.bmp', 'w_n_mori_reaf01.bmp',
+                       'kusa_01.bmp', 'kusa_02.bmp', 'tree_01.bmp', 'tree_02.bmp' }) do
+    put('xfile/mori_dun/' .. n, 'st_' .. n:gsub('%.bmp$', '') .. '.tga', function() return withered('xfile/mori_dun/' .. n) end)
+  end
+  return T
+end
+
+-- music: SotES' battle themes as WAV (Media Foundation, once; where the system has no WMA decoder — e.g. Proton — the
+-- Catacombs keep Recettear's own music).  Retail tracks: 4 = the Jade Way's field theme, 6 = the boss theme.
+local function music()
+  local out = {}
+  for track, res in pairs({ [4] = 1000, [6] = 1001 }) do
+    local b = M.bgm and (M.bgm[res] or M.bgm[tostring(res)])
+    if b and mod.media then
+      local wav = DATA .. b.file:gsub('%.wma$', '.wav'):gsub('/', '\\')
+      if not fs.exists(wav) then
+        local ok, err = mod.media.to_wav(DATA .. b.file:gsub('/', '\\'), wav)
+        if not ok then log('summoners: music ' .. res .. ': ' .. tostring(err)) end
+      end
+      if fs.exists(wav) then out[track] = wav end
+    end
+  end
+  return out
+end
+
 local function item(name) local ids = mod.game.items.find('^' .. name .. '$') return ids and ids[1] or -1 end
 local function catacombs()
   local ghost, bone, liver = item('Ghost Tear'), item('Poison Crystal'), item('Slime Liver')
@@ -291,8 +389,13 @@ local function catacombs()
     stats = { [55] = { hp = 120, exp = 60, at = 24, df = 12 }, [50] = { hp = 14, exp = 6 }, [51] = { hp = 18, exp = 8 },
               [52] = { hp = 12, exp = 6 }, [53] = { hp = 12, exp = 6 } },
     skins = skins,
-    textures = { ['bmp/item_win.tga'] = hud_label(), ['bmp/title/dungeon_title2.tga'] = banner(),
-                 ['bmp/title/bossname_kingslim.tga'] = boss_plate() },
+    bgm = music(),
+    textures = (function()
+      local T = stage_textures()
+      T['bmp/item_win.tga'], T['bmp/title/dungeon_title2.tga'] = hud_label(), banner()
+      T['bmp/title/bossname_kingslim.tga'] = boss_plate()
+      return T
+    end)(),
   }
 end
 local cat_added = false
@@ -323,8 +426,7 @@ N.on_draw(function()
     N.text(470, 318, 'Left / Right: guests from Fortune Summoners', 0xffffffff, 0.5, 'c')
   elseif (mem.read_i32(0x6a49b48) or 0) ~= 0 and (mem.read_i32(0x6a49b4c) or 0) == 0 then   -- the dungeon map
     if D.guild_cursor() == 1 and cat_added then
-      N.text(320, 452, D.selected(1) and 'Up: back to Jade Way' or 'Up: the Tonkiness Catacombs (Fortune Summoners)',
-             0xfffff0c0, 0.6, 'c')
+      N.text(632, 30, D.selected(1) and 'Up: back to Jade Way' or 'Up: the Tonkiness Catacombs', 0xfffff0c0, 0.55, 'r')
     end
   end
 end, 'adventurers')
