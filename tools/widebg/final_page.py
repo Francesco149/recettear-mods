@@ -97,13 +97,14 @@ body.m-on .frame:not(:has(.v-on)) .v-off,body.m-before .frame:not(:has(.v-before
 .seam{display:none;position:absolute;top:0;bottom:0;width:1px;background:rgba(255,40,40,.8)}body.show-seams .seam{display:block}"""
     js = """function mode(m){document.body.className=document.body.className.replace(/m-\\w+/,'m-'+m);
 document.querySelectorAll('[data-m]').forEach(b=>b.classList.toggle('active',b.dataset.m==m))}"""
+    has_hd = any('class="v-on"' in f for f in figs)
     before_btn = '<button data-m="before" onclick="mode(\'before\')">Before (v5)</button>' if a.before else ""
     html = f"""<!doctype html><meta charset="utf-8"><title>wide-backgrounds — shipped strips (v6)</title><style>{css}</style>
-<body class="m-on"><header><h1>wide-backgrounds — shipped strips v6 ({n} scenes)</h1>
+<body class="{'m-on' if has_hd else 'm-off'}"><header><h1>wide-backgrounds — shipped strips v6 ({n} scenes)</h1>
 <span class="hint">As the game draws them: the picture + its strips (aluet: the strips cover its bright border columns).
-HD on = the hd-textures pack a fresh install builds (picture + strips upscaled together). Click an image for 1:1.</span>
-<div class="controls"><button data-m="on" class="active" onclick="mode('on')">HD on (default)</button>
-<button data-m="off" onclick="mode('off')">HD off</button>{before_btn}
+Shown as shipped: the game's own picture + the native strips, magnified like the game does (no AI upscale). Click an image for 1:1.</span>
+<div class="controls">{'<button data-m="on" class="active" onclick="mode(\'on\')">HD on</button>' if has_hd else ''}
+<button data-m="off" {'' if has_hd else 'class="active"'} onclick="mode('off')">{'HD off' if has_hd else 'As shipped'}</button>{before_btn}
 <button onclick="document.body.classList.toggle('show-seams');this.classList.toggle('active')">Seam guides</button>
 <button onclick="const on=this.classList.toggle('active');document.querySelectorAll('.frame').forEach(f=>f.classList.toggle('full',on))">All 1:1</button>
 </div></header><script>{js}</script>
