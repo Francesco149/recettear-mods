@@ -42,6 +42,7 @@
  },
  "aluet": {
   "file": "bmp/ivent/bg_aluet.bmp",
+  "inset": 2,
   "hint": "the grand hall of a rich mansion with a curved marble staircase, paintings on cream walls and a red carpet"
  },
  "soto": {

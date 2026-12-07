@@ -1,4 +1,4 @@
-# scene=tag__seed picked for the shipped strips (2026-12-07 v5; coordinated day/evening/night views, worldmap-aligned title, inset night lights, clean sky flood-fill)
+# scene=tag__seed picked for the shipped strips (2026-12-07 v6: aluet regenerated from an edge-fixed canvas, strips cover its 2-column bright border; native-scale export)
 hiro1=h3img_mask__s1
 hiro2=postproc__s0
 hiro3=postproc__s0
@@ -10,7 +10,7 @@ ichiba=qedit_edgepad__s1
 ichiba2=postproc__s0
 myroom=qedit_edgepad__s1
 myroom3=postproc__s0
-aluet=polished__s0
+aluet=qedit_padfix__s2
 soto=yoru_match_clean__s0
 yoru=soto_match__s0
 rurilast=qedit_edgepad__s1

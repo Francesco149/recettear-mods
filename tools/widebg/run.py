@@ -59,6 +59,17 @@ def picture(src_root, sc):
     return im.crop((x, y, x + w, y + h))
 
 
+def edge_fixed(p, k):
+    """the picture with its outer k columns replaced by column k (a scene with "inset": k has a bright / dark border
+    column; the model would continue it into the strips, which in game cover those columns instead)"""
+    if not k:
+        return p
+    a = np.asarray(p).copy()
+    a[:, :k] = a[:, k:k + 1]
+    a[:, -k:] = a[:, -k - 1:-k]
+    return Image.fromarray(a)
+
+
 def prep(a):
     os.makedirs(os.path.join(a.out, "in"), exist_ok=True)
     for k, sc in scenes().items():
@@ -74,7 +85,7 @@ def prep(a):
         Image.fromarray(arr.astype(np.uint8)).convert("RGB").save(os.path.join(a.out, "in", f"{k}_mask.png"))
         p = picture(a.src, sc)
         p.save(os.path.join(a.out, "in", f"{k}_orig.png"))
-        big = p.resize((PW, CH), Image.LANCZOS)
+        big = edge_fixed(p, sc.get("inset", 0)).resize((PW, CH), Image.LANCZOS)
         c = Image.new("RGB", (CW, CH), (128, 128, 128))
         c.paste(big, (x0, 0))
         c.save(os.path.join(a.out, "in", f"{k}_canvas.png"))
@@ -315,10 +326,14 @@ def export(a):
             sc_k = a.scale if a.scale > 0 else gm["CH"] / gm["NH"]   # 0 = the generation's own resolution
         W, H = round(gm["NW"] * sc_k), round(gm["NH"] * sc_k)
         g = g.resize((W, H), Image.LANCZOS)
-        sw = round(SW * sc_k)
+        ins = sc[k].get("inset", 0)          # the strips also cover the picture's outer `ins` columns (in game)
+        sw = round((SW + ins) * sc_k)
         orig_p = os.path.join(a.out, "in", f"{k}_orig.png")
         if a.harmonize and os.path.exists(orig_p):
-            g = harmonize(g, Image.open(orig_p).convert("RGB"), sw_px=sw)
+            o = Image.open(orig_p).convert("RGB")
+            if ins:
+                o = o.crop((ins, 0, o.width - ins, o.height))
+            g = harmonize(g, o, sw_px=sw)
         if sc[k].get("grain") and os.path.exists(orig_p):
             g = match_grain(g, Image.open(orig_p).convert("RGB"), sw_px=sw)
         stem = os.path.splitext(os.path.basename(sc[k]["file"]))[0]
@@ -328,10 +343,12 @@ def export(a):
         g.crop((0, 0, sw, H)).save(os.path.join(dst, f"{stem}_L.{ext}"), **kw)
         g.crop((W - sw, 0, W, H)).save(os.path.join(dst, f"{stem}_R.{ext}"), **kw)
         rect = sc[k].get("rect")
-        index.append(f"{sc[k]['file']} {stem}_L.{ext} {stem}_R.{ext}" + (" " + " ".join(map(str, rect)) if rect else ""))
+        index.append(f"{sc[k]['file']} {stem}_L.{ext} {stem}_R.{ext}" + (" " + " ".join(map(str, rect)) if rect else "")
+                     + (f" inset={ins}" if ins else ""))
         n += 1
     with open(os.path.join(dst, "index.txt"), "w") as f:
-        f.write("# game picture, left strip, right strip [x y w h of the picture in its texture] — tools/widebg run.py export\n")
+        f.write("# game picture, left strip, right strip [x y w h of the picture in its texture] [inset=k: the strips cover "
+                "the picture's outer k columns] — tools/widebg run.py export\n")
         f.write("\n".join(index) + "\n")
     print("exported", n, "strip pairs to", dst)
 

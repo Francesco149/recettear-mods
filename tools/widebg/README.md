@@ -35,4 +35,18 @@ Root causes fixed from Round 1:
 - **`gameover`**: Pure solid `#000000` strips (`solid_black__s0`, seam `0.00`) instead of AI outpainting.
 - **FLUX.1-Fill-dev benchmark**: Tested `flux1-fill-dev-Q6_K.gguf` via `InpaintModelConditioning` on 7 scenes; hallucinated extra characters/mini-rooms/watermarks on anime backgrounds, losing cleanly to `Qwen-Image-Edit-2511` + edge-pad. `soto` and `yoru` keep H3-Image (which painted the right-side shop wall/window cleanly) with `--harmonize`.
 
-Export command: `run.py export /mnt/ephemeral/rml-hd/wb2 --pick picks.txt --scale 0 --jpg --harmonize --dest ../../mods/wide-backgrounds/strips`.
+## Round 2026-12-07 v6 (aluet: the bright border column; native export; HD strips)
+
+- aluet's picture has a 1-px bright border column (col 0 is +4.2 / +3.2 over col 1; every other picture < 1.5): invisible
+  at 4:3 (screen edge), a bright line beside strips; the model also continued it into the strips (a 60 → 67 ramp).
+  Fix: `"inset": k` in scenes.json → prep builds the canvases from the picture with its outer k columns = column k
+  (`edge_fixed`), export cuts strips k texels wider and harmonizes against the picture's inner columns, index.txt gets
+  `inset=k` → the loader draws the strips over the picture's outer k columns (`mod.screen.widen` inset).  aluet
+  regenerated (Qwen-Edit masked, `--canvas _padfix --tag qedit_padfix`, 4 seeds): s2 picked (symmetric balconies,
+  seam profiles flat within 1 level on floor / wall).
+- Export at native scale (`--scale 1`): the strips get the picture's texel pitch (the 1.6× strips were sharper than the
+  480-row picture they sit beside).  With hd-textures, rml-hd `--widen` upscales [left | picture | right] as one
+  image on the user's PC and the loader uses those HD strips: the same model treats both sides of the seam (the
+  1.6× strips were grainy beside the ESRGAN-smoothed picture).
+
+Export command: `run.py export /mnt/ephemeral/rml-hd/wb2 --pick picks.txt --scale 1 --jpg --harmonize --dest ../../mods/wide-backgrounds/strips`.
