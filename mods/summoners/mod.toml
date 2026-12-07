@@ -2,15 +2,15 @@
 id = "summoners"
 name = "Fortune Summoners: Elemental Guests"
 version = "0.1.0"
-description = "Placeholder: Fortune Summoners characters, monsters and a dungeon in Recettear, from your own copy of Fortune Summoners."
-authors = ["openrecet"]
+description = "A Fortune Summoners crossover, made from your own copy of Fortune Summoners: Arche, Sana and Stella join the Adventurers' Guild as guest adventurers (Left / Right on Louie's, Caillou's and Charme's rows) with their own sprites, portraits, HUD faces, stats and their own level, EXP and gear; and a new dungeon, the Tonkiness Catacombs (Up on Jade Way in the guild's map): five floors of catacomb stone with Fortune Summoners' monsters, its music, and a new boss, the Master Ghost. Saves stay loadable by the unmodded game."
+authors = ["Francesco149"]
 target_games = ["recettear_steam_en_1108"]
 
 [loader]
 api = "1.20"
 
 [setup]
-version = "1"
+version = "2"
 # Fortune Summoners as the data source: the Special Edition (1381770) or the old English release (203510), first
 # found wins.  sotesd.dll (the art) is in both.  Neither found and sotes_dir unset = the mod stays off, no dialog.
 needs_steam_app = [1381770, 203510]

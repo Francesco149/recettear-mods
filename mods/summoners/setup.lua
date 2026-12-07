@@ -523,6 +523,18 @@ tick('Writing the manifest')
 local text = '-- summoners: what the setup extracted (data only; written by setup.lua)\nreturn ' .. literal(man) .. '\n'
 assert(load(text, '=manifest'), 'manifest: not valid Lua')
 put('manifest.lua', text)
-progress(1, 'Done.')
 mod.log(('setup: wrote %d files, %.1f MB in %.1f s'):format(nfiles, nbytes / 1048576, os.clock() - t0))
+-- the game-side pictures (sprite atlases, standees, HUD faces, the Catacombs' textures, music) are built here too,
+-- behind this progress window, instead of on the game's first frame: guests.lua in its prebuild mode (no hooks, no
+-- registrations).  Anything that fails here is built again at start.
+do
+  local chunk = loadfile(mod.dir .. 'guests.lua')
+  if chunk then
+    local env = setmetatable({ PREBUILD = function(f, what) progress(0.9 + 0.09 * f, what) end }, { __index = getfenv(1) })
+    setfenv(chunk, env)
+    local ok, err = pcall(chunk)
+    if not ok then mod.log('setup: prebuild: ' .. tostring(err)) end
+  end
+end
+progress(1, 'Done.')
 return true

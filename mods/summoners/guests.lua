@@ -5,10 +5,15 @@
 -- retail byte directly.
 local ffi = require('ffi')
 local image, fs = mod.image, mod.fs
-local S, A, D = mod.game.sprites, mod.game.adventurers, mod.game.dungeons
+-- PREBUILD (set by setup.lua): build every cached picture / sprite / track, register nothing (no hooks at bring-up)
+local PREBUILD = rawget(getfenv(1), 'PREBUILD')
+local S = mod.game.sprites
+local A = not PREBUILD and mod.game.adventurers or nil
+local D = not PREBUILD and mod.game.dungeons or nil
+local function step(f, what) if PREBUILD then PREBUILD(f, what) end end
 local DATA = mod.data_dir
 local CACHE = DATA .. 'cache\\'
-local CACHE_VERSION = 7           -- bump when a sprite / picture recipe below changes
+local CACHE_VERSION = 8           -- bump when a sprite / picture recipe below changes
 
 local function log(...) mod.log(...) end
 
@@ -199,9 +204,12 @@ local added = {}
 for who, g in pairs(GIRLS) do
   if M.entities[g.ent] then
     local def = sprite(who, g.ent, g.clips, { scale = g.scale, map = g.map, flip = false, sheet = g.sheet })
-    local ok, err = A.add{ id = who, base = g.base, name = g.name, title = g.title, profile = g.profile,
-                           portrait = standee(who, g.bust), sprite = def, stats = g.stats, fee = g.fee,
-                           textures = { ['bmp/hpmp_base.tga'] = hud_face(who, g.base) } }
+    step(0.1 + 0.1 * #added, 'Guests: ' .. g.name)
+    local def_ = { id = who, base = g.base, name = g.name, title = g.title, profile = g.profile,
+                   portrait = standee(who, g.bust), sprite = def, stats = g.stats, fee = g.fee,
+                   textures = { ['bmp/hpmp_base.tga'] = hud_face(who, g.base) } }
+    local ok, err = true, nil
+    if A then ok, err = A.add(def_) end
     if ok then added[#added + 1] = who else log('summoners: ' .. who .. ': ' .. tostring(err)) end
   end
 end
@@ -217,7 +225,7 @@ local MONSTERS = {
           map = { [0] = 'idle', 'idle', 'damage', 'idle', 'attack' } },
   [6] = { ent = 'bat', scale = 120, clips = { idle = { 0, 1, 2, 1 }, attack = { 5, 6 }, damage = { 2 } },
           map = { [0] = 'idle', 'idle', 'damage', 'attack' } },
-  [50] = { ent = 'skeleton', scale = 110, clips = { idle = { 0, 1, 2 }, walk = { 8, 9, 10, 11, 12, 13 }, attack = { 16, 20, 21, 22 },
+  [50] = { ent = 'skeleton', scale = 80, clips = { idle = { 0, 1, 2 }, walk = { 8, 9, 10, 11, 12, 13 }, attack = { 16, 20, 21, 22 },
           damage = { 0, hold = true }, rise = { 32, 33, 34, 35 } },
           map = { [0] = 'idle', 'walk', 'damage', 'attack', 'rise', 'rise', 'attack' } },
   [52] = { ent = 'ghost', scale = 110, clips = { idle = { 0, 1, 2 }, attack = { 8, 9, 9 }, damage = { 7, hold = true } },
@@ -230,6 +238,7 @@ local MONSTERS = {
 MONSTERS[1] = MONSTERS[0]; MONSTERS[7] = MONSTERS[6]; MONSTERS[51] = MONSTERS[50]; MONSTERS[53] = MONSTERS[52]
 local skins = {}
 for t, mo in pairs(MONSTERS) do
+  step(0.5, 'Monsters')
   if M.entities[mo.ent] then
     local def = sprite('m_' .. mo.ent, mo.ent, mo.clips, { scale = mo.scale, map = mo.map })
     if def then skins[t] = def end
@@ -397,6 +406,13 @@ local function catacombs()
       return T
     end)(),
   }
+end
+if PREBUILD then                      -- the Catacombs' pictures and music (item ids / tables need the game: at start)
+  step(0.7, 'The Tonkiness Catacombs')
+  for _, f in ipairs({ hud_label, banner, boss_plate, stage_textures }) do pcall(f) end
+  step(0.9, 'Music')
+  pcall(music)
+  return true
 end
 local cat_added = false
 local function add_catacombs()
