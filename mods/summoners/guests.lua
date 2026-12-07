@@ -1,0 +1,332 @@
+-- summoners/guests.lua — the in-game side: Arche, Sana and Stella as adventurers (variants on Louie, Caillou and
+-- Charme), the Tonkiness Catacombs (a variant of Jade Way 1F–5F) with SotES monsters and the Master Ghost.
+-- Everything is built at start from what setup.lua converted (mod.data_dir: manifest.lua + TGA sheets) into the
+-- loader's generic content APIs (mod.game.sprites / adventurers / dungeons, mod.assets): nothing here patches a
+-- retail byte directly.
+local ffi = require('ffi')
+local image, fs = mod.image, mod.fs
+local S, A, D = mod.game.sprites, mod.game.adventurers, mod.game.dungeons
+local DATA = mod.data_dir
+local CACHE = DATA .. 'cache\\'
+local CACHE_VERSION = 4           -- bump when a sprite / picture recipe below changes
+
+local function log(...) mod.log(...) end
+
+-- ── the converted data ────────────────────────────────────────────────────────────────────────────────────────
+local function load_manifest()
+  local f = io.open(DATA .. 'manifest.lua', 'rb')
+  if not f then return nil end
+  local text = f:read('*a'); f:close()
+  local fn = loadstring(text, '=manifest.lua')
+  if not fn then return nil end
+  setfenv(fn, {})
+  local ok, m = pcall(fn)
+  return ok and type(m) == 'table' and m or nil
+end
+local M = load_manifest()
+if not M then log('summoners: no converted data (run the setup)') return false end
+
+local sheets = {}
+local function sheet(file)
+  if not sheets[file] then
+    local bytes = fs.read(DATA .. file)
+    sheets[file] = bytes and image.decode(bytes) or false
+    if not sheets[file] then log('summoners: cannot read ' .. file) end
+  end
+  return sheets[file] or nil
+end
+
+-- a frame of an entity as sprites.pack wants it: {w, h, px, ax, ay}
+local function frame(ent, id, sheet_i)
+  local E = M.entities[ent]
+  local sh = E.sheets[sheet_i or 1]
+  local r = sh.frames[id]
+  if not r then return nil end
+  local img = sheet(sh.file)
+  if not img then return nil end
+  local c = img:crop(r.x or r[1], r.y or r[2], r.w or r[3], r.h or r[4])
+  local ax = E.anchor and (E.anchor.x or E.anchor[1]) or math.floor(c.w / 2)
+  local ay = E.anchor and (E.anchor.y or E.anchor[2]) or c.h
+  return { w = c.w, h = c.h, px = c.px, ax = ax, ay = ay, img = c }
+end
+
+-- build (or reuse) a packed sprite: frames named by `clips` = {name = {ids…} | {sheet = i, ids…}}
+local function sprite(name, ent, clips, opts)
+  fs.mkdir(CACHE)
+  local spr = CACHE .. name .. '.spr'
+  local stamp = CACHE .. name .. '.v'
+  local v = fs.read(stamp)
+  if v == tostring(CACHE_VERSION) and fs.exists(spr) then
+    local def = S.load(spr)
+    if def then def.map = opts.map return def end
+  end
+  local frames, index, anims = {}, {}, {}
+  for clip, ids in pairs(clips) do
+    local seq = {}
+    for _, id in ipairs(ids) do
+      local sh = ids.sheet or opts.sheet or 1
+      local key = sh .. ':' .. id
+      if not index[key] then
+        local f = frame(ent, id, sh)
+        if f then frames[#frames + 1] = f; index[key] = #frames end
+      end
+      if index[key] then seq[#seq + 1] = index[key] end
+    end
+    if #seq > 0 then anims[clip] = { frames = seq, hold = ids.hold } end
+  end
+  if #frames == 0 then log('summoners: no frames for ' .. name) return nil end
+  local def, err = S.pack(frames, anims, { atlas = CACHE .. name .. '.tga', scale = opts.scale or 100, map = opts.map,
+                                           flip = opts.flip })
+  if not def then log('summoners: pack ' .. name .. ': ' .. tostring(err)) return nil end
+  S.save(def, spr)
+  fs.write(stamp, tostring(CACHE_VERSION))
+  return def
+end
+
+-- ── pictures: the guild standee (512×512) from a 160×176 bust, the HUD face (round, 67 px) ─────────────────────
+local function bust(who, i)
+  local P = M.portraits[who]
+  local b = P and P.busts and P.busts[i or 1]
+  return b and sheet(b.file) or nil
+end
+-- the beige panel behind the shoulders is part of the bust: flood it away from the panel's own colour
+local function cut_panel(img)
+  local w, h, px = img.w, img.h, img.px
+  local seen = ffi.new('uint8_t[?]', w * h)
+  local pr, pg, pb = 238, 226, 211
+  local stack = {}
+  local function near(o, tol)
+    return px[o + 3] > 0 and math.abs(px[o] - pr) <= tol and math.abs(px[o + 1] - pg) <= tol and math.abs(px[o + 2] - pb) <= tol
+  end
+  for y = 0, h - 1 do for x = 0, w - 1 do
+    local o = 4 * (y * w + x)
+    if near(o, 3) then stack[#stack + 1] = y * w + x end
+  end end
+  while #stack > 0 do
+    local p = table.remove(stack)
+    if seen[p] == 0 then
+      seen[p] = 1
+      local o = 4 * p
+      if near(o, 26) then
+        px[o + 3] = 0
+        local x, y = p % w, math.floor(p / w)
+        if x > 0 then stack[#stack + 1] = p - 1 end
+        if x < w - 1 then stack[#stack + 1] = p + 1 end
+        if y > 0 then stack[#stack + 1] = p - w end
+        if y < h - 1 then stack[#stack + 1] = p + w end
+      end
+    end
+  end
+  return img
+end
+local function standee(who, i)
+  local out = CACHE .. 'st_' .. who .. '.tga'
+  if fs.read(CACHE .. 'st_' .. who .. '.v') == tostring(CACHE_VERSION) and fs.exists(out) then return out end
+  local b = bust(who, i)
+  if not b then return nil end
+  local big = cut_panel(b:crop(0, 0, b.w, b.h)):scale(b.w * 2, b.h * 2)
+  local canvas = image.new(512, 512)
+  canvas:blit(big, 0, 0, big.w, big.h, 20, 512 - big.h, true)
+  fs.write(out, canvas:tga())
+  fs.write(CACHE .. 'st_' .. who .. '.v', tostring(CACHE_VERSION))
+  return out
+end
+
+-- the dungeon HUD's round face (bmp/hpmp_base.tga: base k's circle centred at (40 + 80·(k % 6), 392 + 80·⌊k / 6⌋),
+-- radius ≈ 34) → a copy of retail's picture with the guest's round SotES face icon in it, made from the user's files
+local function hud_face(who, base)
+  local out = CACHE .. 'hud_' .. who .. '.tga'
+  if fs.read(CACHE .. 'hud_' .. who .. '.v') == tostring(CACHE_VERSION) and fs.exists(out) then return out end
+  local raw = mod.assets.extract('bmp/hpmp_base.tga')
+  local hud = raw and image.decode(raw)
+  local P = M.portraits[who]
+  local ic = P and P.icons and P.icons[1] and sheet(P.icons[1].file)
+  if not hud or not ic then return nil end
+  local face = ic:crop(0, 0, 96, 96):scale(68, 68)
+  local cx, cy = 40 + 80 * (base % 6), 392 + 80 * math.floor(base / 6)
+  for y = cy - 36, cy + 36 do for x = cx - 36, cx + 36 do
+    if (x - cx) ^ 2 + (y - cy) ^ 2 <= 34 ^ 2 then hud:set(x, y, 0, 0, 0, 0) end
+  end end
+  hud:blit(face, 0, 0, 68, 68, cx - 34, cy - 34, true)
+  fs.write(out, hud:tga())
+  fs.write(CACHE .. 'hud_' .. who .. '.v', tostring(CACHE_VERSION))
+  return out
+end
+
+-- ── the adventurers ───────────────────────────────────────────────────────────────────────────────────────────
+-- retail anims: kensi (Louie) 0 idle, 1 run, 2 damage, 3 attack ×4, 4 rush, 5 attack; caillou 0, 1, 2, 3 attack ×4,
+-- 4 charge; felm (Charme) 0, 1, 2, 3 attack ×3, 4 rush ×2, 5 shadow stitch ×3, 6 block.  The SotES clips: the spec
+-- docs/mods/summoners-assets.md §5a (sheet 1 = the sword-drawn / battle sheet).
+local GIRLS = {
+  arche = { base = 0, ent = 'arche', sheet = 2, scale = 150, title = 'Swordswoman Arche', name = 'Arche', bust = 1,
+    profile = { 'Arche', 'A summoner girl from Tonkiness.', 'Fights with a sword; short-tempered.', 'Uses swords, shields and armor.' },
+    clips = { idle = { 0, 1, 2, 3 }, run = { 16, 17, 18, 19, 20, 21 }, damage = { 38, 39, hold = true },
+              attack = { 160, 161, 162, 163 }, rush = { 112, 113 }, swing = { 162, 163 } },
+    map = { [0] = 'idle', 'run', 'damage', 'attack', 'rush', 'swing' },
+    stats = { lv1 = { hp = 22, sp = 12, at = 11, df = 9, mt = 5, mf = 5 }, lv100 = { hp = 470, sp = 120, at = 98, df = 90, mt = 55, mf = 70 } },
+    fee = { base = 60, per = 100 } },
+  sana = { base = 2, ent = 'sana', sheet = 1, scale = 150, title = 'Mage Sana', name = 'Sana', bust = 1,
+    profile = { 'Sana', 'A gentle summoner of water and wind.', 'Strong magic, weak in a brawl.', 'Uses staves, robes and charms.' },
+    clips = { idle = { 0, 1, 2, 3 }, run = { 16, 17, 18, 19, 20, 21 }, damage = { 38, 39, hold = true },
+              attack = { 64, 65, 66, 67 }, cast = { 120, 121, 122, 123 } },
+    map = { [0] = 'idle', 'run', 'damage', 'attack', 'cast' },
+    stats = { lv1 = { hp = 12, sp = 55, at = 5, df = 6, mt = 13, mf = 15 }, lv100 = { hp = 200, sp = 720, at = 50, df = 66, mt = 104, mf = 98 } },
+    fee = { base = 220, per = 100 } },
+  stella = { base = 1, ent = 'stella', sheet = 1, scale = 150, title = 'Sorceress Stella', name = 'Stella', bust = 1,
+    profile = { 'Stella', 'A proud young sorceress.', 'Quick on her feet, sharp spells.', 'Uses daggers, robes and charms.' },
+    clips = { idle = { 0, 1, 2, 3, 4 }, run = { 16, 17, 18, 19, 20, 21 }, damage = { 38, 39, hold = true },
+              attack = { 144, 145, 146 }, rush = { 147, 148 }, stitch = { 149, 150, 151 }, block = { 31 } },
+    map = { [0] = 'idle', 'run', 'damage', 'attack', 'rush', 'stitch', 'block' },
+    stats = { lv1 = { hp = 15, sp = 18, at = 8, df = 7, mt = 10, mf = 11 }, lv100 = { hp = 330, sp = 260, at = 85, df = 80, mt = 75, mf = 82 } },
+    fee = { base = 110, per = 100 } },
+}
+local added = {}
+for who, g in pairs(GIRLS) do
+  if M.entities[g.ent] then
+    local def = sprite(who, g.ent, g.clips, { scale = g.scale, map = g.map, flip = false, sheet = g.sheet })
+    local ok, err = A.add{ id = who, base = g.base, name = g.name, title = g.title, profile = g.profile,
+                           portrait = standee(who, g.bust), sprite = def, stats = g.stats, fee = g.fee,
+                           textures = { ['bmp/hpmp_base.tga'] = hud_face(who, g.base) } }
+    if ok then added[#added + 1] = who else log('summoners: ' .. who .. ': ' .. tostring(err)) end
+  end
+end
+log('summoners: adventurers ' .. table.concat(added, ', '))
+
+-- ── Tonkiness Catacombs: Jade Way 1F–5F ──────────────────────────────────────────────────────────────────────
+-- Retail enemy types (enemy.txt order) and the SotES monsters drawn for them; each keeps retail's AI.
+--   0 / 1 slimes → Green / Purple Slime, 6 / 7 bats → Huge Bat / Vile Bat, 50 / 51 skeletons → Skeletal Soldier
+--   (retail's skeletons rise again; SotES' rise from their bones), 52 / 53 ghosts → Ghost, 15 pumpkin → Myconid,
+--   55 pumpkin ghost (the boss: floats, calls ghosts) → the Master Ghost.
+local MONSTERS = {
+  [0] = { ent = 'slime', scale = 130, clips = { idle = { 0, 1, 2, 1 }, attack = { 4, 5, 6, 7 }, damage = { 2, hold = true } },
+          map = { [0] = 'idle', 'idle', 'damage', 'idle', 'attack' } },
+  [6] = { ent = 'bat', scale = 120, clips = { idle = { 0, 1, 2, 1 }, attack = { 5, 6 }, damage = { 2 } },
+          map = { [0] = 'idle', 'idle', 'damage', 'attack' } },
+  [50] = { ent = 'skeleton', scale = 110, clips = { idle = { 0, 1, 2 }, walk = { 8, 9, 10, 11, 12, 13 }, attack = { 16, 20, 21, 22 },
+          damage = { 0, hold = true }, rise = { 32, 33, 34, 35 } },
+          map = { [0] = 'idle', 'walk', 'damage', 'attack', 'rise', 'rise', 'attack' } },
+  [52] = { ent = 'ghost', scale = 110, clips = { idle = { 0, 1, 2 }, attack = { 8, 9, 9 }, damage = { 7, hold = true } },
+          map = { [0] = 'idle', 'idle', 'damage', 'attack' } },
+  [15] = { ent = 'myconid', scale = 120, clips = { idle = { 0, 1, 2 }, walk = { 4, 5, 6, 7 }, attack = { 12, 13, 14 }, damage = { 0 } },
+          map = { [0] = 'idle', 'walk', 'damage', 'attack' } },
+  [55] = { ent = 'masterghost', scale = 105, clips = { idle = { 0, 1, 2 }, rush = { 8, 9 }, cast = { 6, 5 }, damage = { 4, hold = true } },
+          map = { [0] = 'idle', 'idle', 'damage', 'cast' } },
+}
+MONSTERS[1] = MONSTERS[0]; MONSTERS[7] = MONSTERS[6]; MONSTERS[51] = MONSTERS[50]; MONSTERS[53] = MONSTERS[52]
+local skins = {}
+for t, mo in pairs(MONSTERS) do
+  if M.entities[mo.ent] then
+    local def = sprite('m_' .. mo.ent, mo.ent, mo.clips, { scale = mo.scale, map = mo.map })
+    if def then skins[t] = def end
+  end
+end
+-- the dungeon's name where retail draws it from pictures: the HUD label (bmp/item_win.tga, Jade Way's 180×40 cell at
+-- (448, 560); ~90 px before the floor digits), the entry banner (bmp/title/dungeon_title2.tga) and the 5F boss's name
+-- plate (bmp/title/bossname_kingslim.tga: the plate belongs to the floor, Jade Way 5F's crown slime, not to the boss).  Made once from the user's files + text rendered by mod.image.text.
+local function cached(name, make)
+  local out = CACHE .. name
+  if fs.read(out .. '.v') == tostring(CACHE_VERSION) and fs.exists(out) then return out end
+  local img = make()
+  if not img then return nil end
+  fs.write(out, img:tga())
+  fs.write(out .. '.v', tostring(CACHE_VERSION))
+  return out
+end
+local function centre(dst, src, cx, cy) dst:blit(src, 0, 0, src.w, src.h, math.floor(cx - src.w / 2), math.floor(cy - src.h / 2), false) end
+local TITLE_FONT, PLATE_FONT = 'Trebuchet MS', 'Georgia'
+local function hud_label()
+  return cached('item_win.tga', function()
+    local raw = mod.assets.extract('bmp/item_win.tga')
+    local img = raw and image.decode(raw)
+    if not img then return nil end
+    for y = 560, 599 do for x = 448, 627 do img:set(x, y, 0, 0, 0, 0) end end
+    local t = image.text('Catacombs', { font = TITLE_FONT, size = 17, bold = true, color = 0xffffffff,
+                                                  glow = 0x90000000, glow_px = 3, pad = 1 })
+    if t then img:blit(t, 0, 0, math.min(t.w, 180), math.min(t.h, 40), 450, 560 + math.floor((40 - t.h) / 2), false) end
+    return img
+  end)
+end
+local function banner()
+  return cached('dungeon_title2.tga', function()
+    local img = image.new(1024, 256)
+    local a = image.text('Tonkiness', { font = TITLE_FONT, size = 40, bold = true, color = 0xfff4ecff, outline = 0xff3a1a5a,
+                                         outline_px = 2, glow = 0xc0b070ff, glow_px = 8 })
+    local b = image.text('Catacombs', { font = TITLE_FONT, size = 40, bold = true, color = 0xfff4ecff, outline = 0xff3a1a5a,
+                                         outline_px = 2, glow = 0xc0b070ff, glow_px = 8 })
+    if not a or not b then return nil end
+    centre(img, a, 290, 92)
+    for x = 66, 576 do img:set(x, 119, 200, 170, 255, 255); img:set(x, 120, 120, 80, 200, 160) end
+    centre(img, b, 320, 150)
+    return img
+  end)
+end
+local function boss_plate()
+  return cached('bossname_kingslim.tga', function()
+    local img = image.new(512, 128)
+    local n = image.text('MASTER GHOST', { font = PLATE_FONT, size = 30, bold = true, color = 0xffffffff, glow = 0xa0000000, glow_px = 3 })
+    local t = image.text('~ Lord of the Catacombs ~', { font = PLATE_FONT, size = 15, color = 0xffffffff, glow = 0xa0000000, glow_px = 2 })
+    if not n or not t then return nil end
+    centre(img, n, 256, 52)
+    for x = 112, 400 do img:set(x, 74, 255, 255, 255, 255) end
+    centre(img, t, 256, 90)
+    return img
+  end)
+end
+
+local function item(name) local ids = mod.game.items.find('^' .. name .. '$') return ids and ids[1] or -1 end
+local function catacombs()
+  local ghost, bone, liver = item('Ghost Tear'), item('Poison Crystal'), item('Slime Liver')
+  return {
+    id = 'catacombs', base = 1, name = 'Tonkiness Catacombs', floors = 5,
+    sections = {
+      { lo = 0, hi = 0, enemies = { { 0, 0, 1 }, { 1, 0, 1 }, { 6, 0, 1 } } },
+      { lo = 1, hi = 1, enemies = { { 0, 0, 1 }, { 6, 0, 1 }, { 7, 0, 1 }, { 50, 0, 1 } } },
+      { lo = 2, hi = 2, enemies = { { 6, 0, 1 }, { 50, 0, 1 }, { 52, 0, 1 }, { 15, 0, 1 } } },
+      { lo = 3, hi = 3, enemies = { { 50, 0, 1 }, { 51, 0, 1 }, { 52, 0, 1 }, { 53, 0, 1 } },
+        drops = { { bone, -1, -1 }, { bone, -1, -1 }, { ghost, -1, -1 }, { ghost, -1, -1 } } },
+      -- the boss first (the generic boss floor spawns line 1), then every type it summons: the floor loads the sheets
+      -- of the types its list names (a summoned type without its sheet = retail's divide by zero in the leaf 0x45a56f)
+      { lo = 4, hi = 4, enemies = { { 55, 0, 1 }, { 53, 0, 1 }, { 52, 0, 1 }, { 15, 0, 1 } }, drops = { { liver, ghost, -1 } } },
+    },
+    stats = { [55] = { hp = 120, exp = 60, at = 24, df = 12 }, [50] = { hp = 14, exp = 6 }, [51] = { hp = 18, exp = 8 },
+              [52] = { hp = 12, exp = 6 }, [53] = { hp = 12, exp = 6 } },
+    skins = skins,
+    textures = { ['bmp/item_win.tga'] = hud_label(), ['bmp/title/dungeon_title2.tga'] = banner(),
+                 ['bmp/title/bossname_kingslim.tga'] = boss_plate() },
+  }
+end
+local cat_added = false
+local function add_catacombs()
+  if cat_added or (mod.mem.read_u8(0x438ce88) or 0) == 0 then return end   -- after retail parsed its tables
+  local ok, err = D.add(catacombs())
+  cat_added = true
+  log('summoners: Tonkiness Catacombs ' .. (ok and 'added' or tostring(err)))
+end
+mod.on_tick(add_catacombs)
+
+-- ── guild hints: which rows / dungeons have a guest, and the key that shows it ─────────────────────────────────
+local N = mod.ui.native
+local mem = mod.mem
+local NAMES = { [0] = 'Louie', 'Charme', 'Caillou', 'Tielle', 'Elan', 'Nagi', 'Griff', 'Arma' }
+N.on_draw(function()
+  if mem.read_i32(0x438b1c0) ~= 11 then return end
+  if (mem.read_i32(0x6a49b5c) or 0) ~= 0 then                    -- the adventurer list
+    local row, top = mem.read_i32(0x5c5a9c) or 0, mem.read_i32(0x6a49b64) or 0
+    local base = A.guild_row()
+    if base and #A.variants(base) > 0 then
+      local cur, shown = A.selected(base), NAMES[base]
+      for _, v in ipairs(A.variants(base)) do if v.id == cur then shown = v.name end end
+      local label = '< ' .. shown .. ' >'
+      local y = 116 + 43 * (row - top) + 20
+      N.text(612, y, label, 0xfffff0c0, 0.62, 'r')
+    end
+    N.text(470, 318, 'Left / Right: guests from Fortune Summoners', 0xffffffff, 0.5, 'c')
+  elseif (mem.read_i32(0x6a49b48) or 0) ~= 0 and (mem.read_i32(0x6a49b4c) or 0) == 0 then   -- the dungeon map
+    if D.guild_cursor() == 1 and cat_added then
+      N.text(320, 452, D.selected(1) and 'Up: back to Jade Way' or 'Up: the Tonkiness Catacombs (Fortune Summoners)',
+             0xfffff0c0, 0.6, 'c')
+    end
+  end
+end, 'adventurers')
+
+return { manifest = M, girls = GIRLS, monsters = MONSTERS }
