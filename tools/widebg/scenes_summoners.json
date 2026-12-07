@@ -1,0 +1,7 @@
+{
+ "_note": "pictures of the summoners mod (Fortune Summoners art, the user's own files): WIDEBG_SCENES=scenes_summoners.json run.py prep <summoners-extract>/backgrounds OUT; strips go to mods/summoners/strips (camp_L / camp_R)",
+ "camp": {
+  "file": "bg_1971.png",
+  "hint": "a sunny misty mountain valley with blue rocky peaks under a bright sky with soft clouds, a hazy green forest below and dark fir trees in the foreground, painted anime background"
+ }
+}

@@ -49,7 +49,8 @@ def geom(sc):
 
 
 def scenes():
-    with open(os.path.join(HERE, "scenes.json")) as f:
+    # WIDEBG_SCENES=FILE: another scene list (a picture outside Recettear's data, e.g. the summoners camp)
+    with open(os.environ.get("WIDEBG_SCENES") or os.path.join(HERE, "scenes.json")) as f:
         return {k: v for k, v in json.load(f).items() if not k.startswith("_")}
 
 

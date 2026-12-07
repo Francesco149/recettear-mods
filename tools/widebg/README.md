@@ -50,3 +50,20 @@ Root causes fixed from Round 1:
   1.6× strips were grainy beside the ESRGAN-smoothed picture).
 
 Export command: `run.py export /mnt/ephemeral/rml-hd/wb2 --pick picks.txt --scale 1 --jpg --harmonize --dest ../../mods/wide-backgrounds/strips`.
+
+## Round 2026-12-08 (summoners: the camp's background)
+
+The Summoners' Camp shows a Fortune Summoners picture (`bg_1971`, 640×480, from the user's own files), not a Recettear
+one: `WIDEBG_SCENES=FILE` points `run.py` at another scene list (`scenes_summoners.json`; `prep`'s source root = the
+summoners extract's `backgrounds/`).
+
+    export WIDEBG_SCENES=$PWD/scenes_summoners.json
+    run.py prep <summoners-extract>/enold/backgrounds /mnt/ephemeral/rml-hd/wb_camp
+    run.py gen /mnt/ephemeral/rml-hd/wb_camp --box lame --wf qedit_mask --canvas _pad --tag qedit_edgepad --seed 1..4
+    run.py stitch … --harmonize; run.py sheet …
+    run.py export … --pick camp=qedit_edgepad__s4 --scale 1 --jpg --harmonize --dest DIR   → camp_L / camp_R.jpg (240×480)
+
+Qwen-Image-Edit masked + edge-pad (lame, 37 s a seed).  Seam scores: s1 1.79, s2 1.76, s3 4.46 (sides left blurred),
+s4 1.57.  Picked s4: lowest seam, soft painted sides in the picture's own haze (s1 / s2 drew crisp cel clouds beside
+the soft sky).  The strips live in `mods/summoners/strips/` (gitignored, like wide-backgrounds'); without them the mod
+mirrors the picture's own outer columns.  Preview: `/mnt/ephemeral/rml-hd/wb_camp/preview_camp.png`.
