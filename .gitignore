@@ -7,3 +7,5 @@ _save.dat
 *.dds
 out/
 __pycache__/
+mods/hd-textures/bin/
+mods/wide-backgrounds/strips/

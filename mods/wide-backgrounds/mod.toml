@@ -1,0 +1,16 @@
+[mod]
+id = "wide-backgrounds"
+name = "Wide Backgrounds"
+version = "0.1.0"
+description = "In widescreen, the 4:3 event and menu backgrounds (town square, market, guild, tavern, church, your room, the world map …) are continued to the left and right instead of pillarboxed or zoomed: AI-painted side strips drawn beside the untouched original picture, up to 21:9. Applies with the Backgrounds setting on Auto or Zoom; Pillarbox / Stretch keep the old look."
+authors = ["openrecet"]
+target_games = ["recettear_steam_en_1108"]
+render_only = true
+
+[loader]
+api = "1.21"
+
+[config.enabled]
+type = "bool"
+default = true
+label = "Widen the backgrounds"

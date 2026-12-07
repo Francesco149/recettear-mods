@@ -1,0 +1,21 @@
+# scene=tag__seed picked for the shipped strips (2026-12-07; H3-Image masked unless noted; derived = relit from the day picture)
+hiro1=h3img_mask__s1
+hiro2=h3rel75__s1
+hiro3=h3img_mask__s1
+guild=h3img_mask__s1
+boukenguild=h3img_mask__s1
+kyoukai=h3img_mask__s1
+sakaba=h3img_mask__s1
+ichiba=h3img_mask__s1
+ichiba2=h3rel75__s1
+myroom=h3img_mask__s1
+myroom3=h3rel75__s1
+aluet=h3img_mask__s1
+soto=h3img_mask__s1
+yoru=h3img_mask__s1
+rurilast=h3img_mask__s1
+gameover=h3img_mask__s1
+worldmap=h3img_mask__s1
+worldmap_night=h3rel75__s1
+worldmap_yugata=h3rel75__s1
+title=h3img_mask__s1

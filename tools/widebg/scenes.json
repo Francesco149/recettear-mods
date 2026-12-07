@@ -1,0 +1,93 @@
+{
+ "_note": "pictures to widen: file (relative to the extracted game data), rect (x y w h of the 640×480 picture in the texture), hint (scene words for the prompt)",
+ "hiro1": {
+  "file": "bmp/ivent/bg_hiro1.bmp",
+  "hint": "a sunny cobblestone town plaza with a stone fountain, timber-framed houses and green trees under a blue sky"
+ },
+ "hiro2": {
+  "file": "bmp/ivent/bg_hiro2.bmp",
+  "hint": "a cobblestone town plaza with a stone fountain and timber-framed houses at sunset, warm orange light"
+ },
+ "hiro3": {
+  "file": "bmp/ivent/bg_hiro3.bmp",
+  "hint": "a cobblestone town plaza with a stone fountain and houses at night under a full moon, blue moonlight"
+ },
+ "guild": {
+  "file": "bmp/ivent/bg_guild.bmp",
+  "hint": "the stone-walled interior of an adventurers' guild hall with a wooden counter, bookshelves, notice boards and a glowing blue floor tile"
+ },
+ "kyoukai": {
+  "file": "bmp/ivent/bg_kyoukai.bmp",
+  "hint": "the interior of a small stone church with gothic arched windows, wooden pews and a wooden floor"
+ },
+ "sakaba": {
+  "file": "bmp/ivent/bg_sakaba.bmp",
+  "hint": "a warm, dim wooden tavern interior with a bar counter, round red stools, lanterns and a fireplace"
+ },
+ "ichiba": {
+  "file": "bmp/ivent/bg_ichiba.bmp",
+  "hint": "a sunny market street with merchant stalls under canvas awnings, shelves of goods, clay pots and cobblestones"
+ },
+ "ichiba2": {
+  "file": "bmp/ivent/bg_ichiba2.bmp",
+  "hint": "a market street with merchant stalls under canvas awnings at sunset, warm orange light"
+ },
+ "myroom": {
+  "file": "bmp/ivent/bg_myroom.bmp",
+  "hint": "a cosy attic bedroom with a slanted wooden ceiling, a wardrobe, a bed with a striped blanket and a small window"
+ },
+ "myroom3": {
+  "file": "bmp/ivent/bg_myroom3.bmp",
+  "hint": "a cosy attic bedroom with a slanted wooden ceiling, a wardrobe and a bed, at night in blue moonlight"
+ },
+ "aluet": {
+  "file": "bmp/ivent/bg_aluet.bmp",
+  "hint": "the grand hall of a rich mansion with a curved marble staircase, paintings on cream walls and a red carpet"
+ },
+ "soto": {
+  "file": "bmp/ivent/bg_soto.bmp",
+  "hint": "a stone-paved terrace in front of a shop overlooking a colourful town of red and blue roofs under a blue sky"
+ },
+ "yoru": {
+  "file": "bmp/ivent/bg_yoru.bmp",
+  "hint": "a stone-paved terrace overlooking a town at night under a full moon, deep blue sky"
+ },
+ "sougen": {
+  "file": "bmp/ivent/bg_sougen.bmp",
+  "hint": "a soft painted green grassy meadow seen from above"
+ },
+ "rurilast": {
+  "file": "bmp/ivent/bg_rurilast.bmp",
+  "hint": "a dark cave chamber with a floor of glowing red hexagonal stone tiles and scattered crystals"
+ },
+ "gameover": {
+  "file": "bmp/ivent/bg_gameover.bmp",
+  "hint": "a dark empty room lit by a single spotlight from above"
+ },
+ "boukenguild": {
+  "file": "bmp/boukenguild_bg.bmp",
+  "hint": "the stone-walled interior of an adventurers' guild hall with a wooden counter, red curtains, bookshelves and a glowing blue floor tile"
+ },
+ "worldmap": {
+  "file": "bmp/worldmap_nomal.bmp",
+  "hint": "a bird's-eye painted map of a colourful fantasy town with red roofs, a central plaza, roads, trees and a city wall"
+ },
+ "worldmap_night": {
+  "file": "bmp/worldmap_night.bmp",
+  "hint": "a bird's-eye painted map of a fantasy town at night, dark blue, lit windows"
+ },
+ "worldmap_yugata": {
+  "file": "bmp/worldmap_yugata.bmp",
+  "hint": "a bird's-eye painted map of a fantasy town at sunset, warm orange light"
+ },
+ "title": {
+  "file": "bmp/title_bg2.bmp",
+  "rect": [
+   0,
+   0,
+   640,
+   840
+  ],
+  "hint": "a pale, softly washed-out bird's-eye painted map of a fantasy town with red roofs, a central plaza with a fountain, roads, trees and a curving stone city wall, in light pastel tones"
+ }
+}

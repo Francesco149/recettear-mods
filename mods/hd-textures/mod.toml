@@ -1,0 +1,31 @@
+[mod]
+id = "hd-textures"
+name = "HD Textures"
+version = "0.1.0"
+description = "Sharper 2D art at high resolutions: menus, labels, numbers, the HUD, event pictures, portraits and item icons are upscaled by an AI model (Real-ESRGAN) on your own PC from your own game files, once, in the background (about a minute on a gaming GPU, ~10 minutes on a laptop iGPU); the game keeps running and sharpens when it is done. Uses the GPU if it can (Vulkan), else the CPU. Nothing from the game is downloaded or shipped."
+authors = ["openrecet"]
+target_games = ["recettear_steam_en_1108"]
+render_only = true
+
+[loader]
+api = "1.21"
+
+[config.enabled]
+type = "bool"
+default = true
+label = "HD textures"
+
+[config.scale]
+type = "string"
+default = "auto"
+label = "Upscale factor (auto = 2x up to 1440p, 4x above; 2; 4)"
+
+[config.sprites]
+type = "bool"
+default = false
+label = "Also upscale the pixel-art field sprites (bmp/chr)"
+
+[config.device]
+type = "string"
+default = "auto"
+label = "Run the upscaler on: auto (GPU, else CPU) / cpu"
