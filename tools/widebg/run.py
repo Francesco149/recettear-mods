@@ -208,10 +208,12 @@ def export(a):
         g = g.resize((W, H), Image.LANCZOS)
         sw = round(SW * sc_k)
         stem = os.path.splitext(os.path.basename(sc[k]["file"]))[0]
-        g.crop((0, 0, sw, H)).save(os.path.join(dst, f"{stem}_L.png"), optimize=True)
-        g.crop((W - sw, 0, W, H)).save(os.path.join(dst, f"{stem}_R.png"), optimize=True)
+        ext = "jpg" if a.jpg else "png"   # strips are opaque: JPEG q92 (retail's D3DX reads it) is ~1/4 the size
+        kw = {"quality": 92, "subsampling": 0} if a.jpg else {"optimize": True}
+        g.crop((0, 0, sw, H)).save(os.path.join(dst, f"{stem}_L.{ext}"), **kw)
+        g.crop((W - sw, 0, W, H)).save(os.path.join(dst, f"{stem}_R.{ext}"), **kw)
         rect = sc[k].get("rect")
-        index.append(f"{sc[k]['file']} {stem}_L.png {stem}_R.png" + (" " + " ".join(map(str, rect)) if rect else ""))
+        index.append(f"{sc[k]['file']} {stem}_L.{ext} {stem}_R.{ext}" + (" " + " ".join(map(str, rect)) if rect else ""))
         n += 1
     with open(os.path.join(dst, "index.txt"), "w") as f:
         f.write("# game picture, left strip, right strip [x y w h of the picture in its texture] — tools/widebg run.py export\n")
@@ -265,6 +267,7 @@ def main():
     h = sub.add_parser("sheet"); h.add_argument("out"); h.add_argument("--only")
     x = sub.add_parser("export"); x.add_argument("out"); x.add_argument("--tag", default="qedit_mask__s1")
     x.add_argument("--pick", help="scene=tag__sN,... overrides"); x.add_argument("--scale", type=float, default=1.0); x.add_argument("--dest")
+    x.add_argument("--jpg", action="store_true")
     a = ap.parse_args()
     {"prep": prep, "gen": gen, "stitch": stitch, "sheet": sheet, "export": export, "derive": derive}[a.cmd](a)
 
