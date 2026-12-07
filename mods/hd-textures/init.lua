@@ -20,7 +20,23 @@ local done_flag = pack .. "complete.txt"
 -- rml-hd's pixel-art engine (sharp = nearest neighbour, mmpx = MMPX)
 local sprites = cfg.get("pixel_sprites")
 if sprites ~= "sharp" and sprites ~= "mmpx" then sprites = "off" end
-local key = ("scale %d sprites %s"):format(scale, sprites)
+-- wide-backgrounds installed: its strips get HD versions too, upscaled together with the picture they continue
+-- (rml-hd --widen → <pack>widebg\<strip>.png; the loader prefers them).  The key follows its index + version.
+local gd = mod.fs.game_dir:gsub("[\\/]$", "")
+local widen = gd .. "\\mods\\wide-backgrounds\\strips"
+local wsig = "none"
+do
+  local f = io.open(widen .. "\\index.txt", "rb")
+  if f then
+    local s = f:read("*a"); f:close()
+    local h = #s
+    for i = 1, #s do h = (h * 31 + s:byte(i)) % 2147483647 end
+    local t = io.open(gd .. "\\mods\\wide-backgrounds\\mod.toml")
+    local v = t and t:read("*a"):match('version%s*=%s*"([^"]+)"'); if t then t:close() end
+    wsig = ("%d-%s"):format(h, v or "?")
+  else widen = nil end
+end
+local key = ("scale %d sprites %s widen %s"):format(scale, sprites, wsig)
 
 -- what is already there is used at once (finished pictures only: a picture is written whole, then listed)
 A.hd(pack)
@@ -39,6 +55,7 @@ local args = { "build", "--game", mod.fs.game_dir, "--out", pack, "--bin", bin, 
 local function add(...) for _, a in ipairs({ ... }) do args[#args + 1] = a end end
 if sprites == "off" then add("--exclude", "bmp/chr/")   -- --prune drops sheets an earlier mode left in the pack
 else add("--pixel", sprites, "--pixel-include", "bmp/chr/") end
+if widen then add("--widen", widen) end
 local dev = cfg.get("device")
 if dev == "classic" then add("--classic")
 elseif dev == "cpu-ai" then add("--cpu", "--cpu-ai") end
