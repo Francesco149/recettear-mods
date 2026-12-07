@@ -79,5 +79,12 @@
       "min_loader": "0.6.0",
       "notes": "Sharper menus, labels, numbers, HUD, event pictures and portraits at high resolutions: an AI upscale (Real-ESRGAN) of your own game files on your PC, once, in the background; GPU (Vulkan) else CPU."
     }
+  },
+  "summoners": {
+    "0.1.0": {
+      "released": "unreleased",
+      "min_loader": "0.6.0",
+      "notes": "A Fortune Summoners crossover made from your own copy of Fortune Summoners (Steam): Arche, Sana and Stella join the Adventurers' Guild as guest adventurers, and a new dungeon, the Tonkiness Catacombs, with Fortune Summoners' monsters, music and a new boss. Built once on your PC; without Fortune Summoners the mod stays off. Saves stay loadable by the unmodded game."
+    }
   }
 }
