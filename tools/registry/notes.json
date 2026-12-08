@@ -4,6 +4,11 @@
    "released": "2026-11-27",
    "min_loader": "0.1.0",
    "notes": "Display Settings page in the game's Options (title and pause): display mode, resolution, aspect / widescreen, backgrounds, HUD anchor, render scale, VSYNC, frame rate (60 stock, or interpolated up to the display's refresh rate). Applies live."
+  },
+  "0.3.1": {
+   "released": "2026-12-08",
+   "min_loader": "0.1.0",
+   "notes": "New row: Wide Backgrounds ON / OFF, for the side pictures a mod such as Wide Backgrounds brings. With loader 0.7.1 they show in every Backgrounds mode, so the Backgrounds row (Auto / Pillarbox / Zoom+Crop / Stretch) now only says what happens to the pictures that have no wide version. On older loaders the row is greyed and nothing changes."
   }
  },
  "first-person": {

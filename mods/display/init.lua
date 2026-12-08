@@ -16,6 +16,9 @@ if cfg.get("display") ~= "" then boot.display = cfg.get("display") end
 do local w, h = res_of(cfg.get("resolution")); if w then boot.width, boot.height = w, h end end
 if cfg.get("aspect") ~= "" then boot.aspect = cfg.get("aspect") end
 if cfg.get("fullbg") ~= "" then boot.fullbg = cfg.get("fullbg") end
+if mod.screen.widen_on and cfg.get("widebg") == "off" then mod.screen.widen_on(false) end
+local function have_wide() return mod.screen.widen_on ~= nil and mod.screen.widened ~= nil and next(mod.screen.widened()) ~= nil end
+local function wide_on() return have_wide() and mod.screen.widen_on() end
 if cfg.get("hud") >= 0 then boot.hud = cfg.get("hud") end
 if cfg.get("scale") > 0 then boot.scale = cfg.get("scale") end
 if cfg.get("vsync") ~= "" then boot.vsync = cfg.get("vsync") end
@@ -165,7 +168,14 @@ local rows = {
     get = function() return wanted().fullbg end,
     set = function(v) gfx.apply{ fullbg = v }; cfg.set("fullbg", v) end,
     enabled = function() return info().wide end,
-    help = "Widescreen: full-screen pictures" },
+    help = function() return wide_on() and "Pictures without a wide version" or "Widescreen: full-screen pictures" end },
+  -- the wide versions (side strips a mod registered: mod.screen.widen) have their own switch; they show in every
+  -- Backgrounds mode.  The row is live only when a mod brought some and the loader has the switch (API 1.26).
+  ui.choice{ label = "Wide Backgrounds", values = { 1, 0 }, labels = { "ON", "OFF" }, wrap = true,
+    get = function() return (not mod.screen.widen_on or mod.screen.widen_on()) and 1 or 0 end,
+    set = function(v) if mod.screen.widen_on then mod.screen.widen_on(v == 1) end; cfg.set("widebg", v == 1 and "on" or "off") end,
+    enabled = function() return info().wide and have_wide() end,
+    help = "Pictures continued to the sides" },
   ui.choice{ label = "HUD Anchor",
     values = { 0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100 },
     labels = { "0%", "10%", "20%", "30%", "40%", "50%", "60%", "70%", "80%", "90%", "100%" },

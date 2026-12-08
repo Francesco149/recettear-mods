@@ -17,25 +17,25 @@
       ],
       "versions": [
         {
-          "version": "0.3.0",
-          "released": "2026-11-27",
-          "notes": "Display Settings page in the game's Options (title and pause): display mode, resolution, aspect / widescreen, backgrounds, HUD anchor, render scale, VSYNC, frame rate (60 stock, or interpolated up to the display's refresh rate). Applies live.",
+          "version": "0.3.1",
+          "released": "2026-12-08",
+          "notes": "New row: Wide Backgrounds ON / OFF, for the side pictures a mod such as Wide Backgrounds brings. With loader 0.7.1 they show in every Backgrounds mode, so the Backgrounds row (Auto / Pillarbox / Zoom+Crop / Stretch) now only says what happens to the pictures that have no wide version. On older loaders the row is greyed and nothing changes.",
           "min_loader": "0.1.0",
           "requires": {},
           "files": [
             {
               "kind": "download",
               "dest": "mods/display/init.lua",
-              "url": "https://raw.githubusercontent.com/Francesco149/recettear-mods/display-0.3.0/mods/display/init.lua",
-              "sha256": "74305669f1e87dd5d1301c2dcabd7b98e2a2fb1b3bbbb5760d2e839deb4733fe",
-              "size": 10163
+              "url": "https://raw.githubusercontent.com/Francesco149/recettear-mods/display-0.3.1/mods/display/init.lua",
+              "sha256": "f688ad4ba2256887adfbab4d3bfdf6c554a34d18fe7c9d4633d9e4d76edffaf5",
+              "size": 11197
             },
             {
               "kind": "download",
               "dest": "mods/display/mod.toml",
-              "url": "https://raw.githubusercontent.com/Francesco149/recettear-mods/display-0.3.0/mods/display/mod.toml",
-              "sha256": "b1041d184ed681d2a5f3d5d34fe78fb18dd0ea741f32b31f3409311900e99809",
-              "size": 1275
+              "url": "https://raw.githubusercontent.com/Francesco149/recettear-mods/display-0.3.1/mods/display/mod.toml",
+              "sha256": "3ad54ec917998b9ba1e4bdaf165b6107f2f407745268d48e26e50dfb3d3f40a9",
+              "size": 1382
             }
           ]
         }
