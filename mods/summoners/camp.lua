@@ -75,7 +75,11 @@ end
 -- (1 neutral, 2 happy, 3 laughing, 4 sweat, 7 surprised, 9 thinking); retail's own standees: Recette 00 neutral, 01
 -- talking, 03 surprised, 05 happy, 06 laughing, 07 troubled; Tear 00 neutral, 01 talking, 05 eyes shut (smug), 06
 -- annoyed.  Each card sits on a retail standee path only while the camp is open (retail's events never run there).
-local CARD = { x = 149, y = 64, w = 200, h = 220, edge = 7 }
+-- The paper starts at canvas (163, 95): there Recette's head and shoulders can stay exactly where retail's standee
+-- has them, unscaled — a recolour of her standee (the wardrobe mod: rules by position on the 512×512 picture) then
+-- lands on the card as it does on the standee.  The stage lifts every card by CARD.lift to the height they are meant
+-- to sit at.
+local CARD = { x = 156, y = 88, w = 200, h = 220, edge = 7, lift = 24 }
 local function card(inner)            -- inner: a 200×220 picture (may have clear pixels: the paper shows through)
   local img = image.new(512, 512)
   local x0, y0, w, h, e = CARD.x, CARD.y, CARD.w, CARD.h, CARD.edge
@@ -102,7 +106,7 @@ local ON_PATH = { arche = 'bmp/ivent/04charme_%02d.tga', sana = 'bmp/ivent/05cai
                   stella = 'bmp/ivent/07elan_%02d.tga', recette = 'bmp/ivent/01recette_%02d.tga',
                   tear = 'bmp/ivent/02tear_%02d.tga' }
 local function standee(who, expr)
-  return H.cached(('card2_%s_%s.tga'):format(who, expr), function()
+  return H.cached(('card3_%s_%s.tga'):format(who, expr), function()
     local b = H.bust(who, EXPR[expr] or 1) or H.bust(who, 1)
     if not b then return nil end
     return card(b:scale(CARD.w, CARD.h, { filter = 'linear' }))
@@ -111,9 +115,9 @@ end
 -- Recette / Tear: the head and shoulders of retail's standee (512×512), cut to the busts' 10:11 shape
 local RT = { recette = { n = 0, talk = 1, surprised = 3, happy = 5, laugh = 6, sweat = 7 },
              tear = { n = 0, talk = 1, smug = 5, annoyed = 6 } }
-local RT_CROP = { recette = { 168, 100, 190, 209 }, tear = { 148, 108, 182, 200 } }
+local RT_CROP = { recette = { 163, 95, 200, 220 }, tear = { 148, 108, 182, 200 } }   -- Recette's = the paper's own rectangle (1:1)
 local function host_card(who, file_no)
-  return H.cached(('card2_%s_%02d.tga'):format(who, file_no), function()
+  return H.cached(('card3_%s_%02d.tga'):format(who, file_no), function()
     local raw = mod.assets.extract(ON_PATH[who]:format(file_no))
     local src = raw and image.decode(raw)
     if not src then return nil end
@@ -209,7 +213,7 @@ local function wrap(text)
 end
 -- scene{left = who, right = who, {who, expr, text}…}: two on stage (slot 0 left, slot 1 right); a line whose speaker
 -- is not on stage replaces the side it names with `side` ({who, expr, text, side = 'left' | 'right'}).
-local STAGE_X = { [0] = -106, [1] = 234 }   -- at 4:3 the canvas' left edge = moveto (the card's centre = moveto + 256); widescreen spreads the two outward
+local STAGE_X = { [0] = -113, [1] = 227 }   -- at 4:3 the canvas' left edge = moveto (the card's centre = moveto + 256); widescreen spreads the two outward
 local function scene(sc)
   local L = { 'bgset:bmp/ivent/bg_hiro1.bmp', 'skipon:' }
   local on = { [0] = sc.left, [1] = sc.right }
@@ -218,10 +222,10 @@ local function scene(sc)
     -- the card's centre (canvas x 256) lands on screen x 150 (left) / 490 (right) at 4:3
     if slot == 0 then
       L[#L + 1] = 'chr:0:dir:right'; L[#L + 1] = 'chr:0:center:-48'
-      if enter then L[#L + 1] = ('chr:0:move:%d,0'):format(STAGE_X[0] - 280); L[#L + 1] = ('chr:0:moveto:%d,0'):format(STAGE_X[0]); L[#L + 1] = 'chr:0:speed:8' end
+      if enter then L[#L + 1] = ('chr:0:move:%d,%d'):format(STAGE_X[0] - 280, -CARD.lift); L[#L + 1] = ('chr:0:moveto:%d,%d'):format(STAGE_X[0], -CARD.lift); L[#L + 1] = 'chr:0:speed:8' end
     else
       L[#L + 1] = 'chr:1:dir:left'; L[#L + 1] = 'chr:1:center:-32'
-      if enter then L[#L + 1] = ('chr:1:move:%d,0'):format(STAGE_X[1] + 280); L[#L + 1] = ('chr:1:moveto:%d,0'):format(STAGE_X[1]); L[#L + 1] = 'chr:1:speed:8' end
+      if enter then L[#L + 1] = ('chr:1:move:%d,%d'):format(STAGE_X[1] + 280, -CARD.lift); L[#L + 1] = ('chr:1:moveto:%d,%d'):format(STAGE_X[1], -CARD.lift); L[#L + 1] = 'chr:1:speed:8' end
     end
     L[#L + 1] = ('chr:%d:grp:%s 512,512'):format(slot, pic(who, expr))
     if enter then L[#L + 1] = ('chr:%d:normal_shade'):format(slot); L[#L + 1] = ('chr:%d:disp'):format(slot) end

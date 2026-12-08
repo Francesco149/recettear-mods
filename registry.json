@@ -151,6 +151,75 @@
       ]
     },
     {
+      "id": "summoners",
+      "name": "Fortune Summoners: Elemental Guests",
+      "description": "A Fortune Summoners crossover, made from your own copy of Fortune Summoners: Arche, Sana and Stella join the Adventurers' Guild as guest adventurers (Left / Right on Louie's, Caillou's and Charme's rows) with their own sprites, portraits, HUD faces, stats, movesets in their own animations (Arche's sword combo and charged thrust, Sana's water and wind, Stella's dagger and Caillou's spells; the ice skill pressed again raises the crystal early) and their own level, EXP and gear; the Summoners' Camp on the town map (Down from Recettear: a story scene a day, chats, a daily gift, framed portraits, a guild-style menu); and a new dungeon, the Tonkiness Catacombs (Up on Jade Way in the guild's map): five floors of catacomb stone with Fortune Summoners' monsters, its music, and a new boss, the Master Ghost. Saves stay loadable by the unmodded game.",
+      "keywords": [],
+      "target_games": [
+        "recettear_steam_en_1108"
+      ],
+      "versions": [
+        {
+          "version": "0.4.1",
+          "released": "2026-12-08",
+          "notes": "First release. A Fortune Summoners crossover made from your own copy of Fortune Summoners (Steam; the Special Edition or the original English release): Arche, Sana and Stella join the Adventurers' Guild as guest adventurers (Left / Right on Louie's, Caillou's and Charme's rows) with their own sprites, portraits, voices, level and gear, and their own movesets in their own animations; the Summoners' Camp, a new place on the town map (Down from Recettear) with a story scene a day, chats and a daily gift; and a new dungeon, the Tonkiness Catacombs (Up from Jade Way on the guild's map), with Fortune Summoners' monsters and a new boss. The art is converted once on your PC at the first start (the loader asks first); without Fortune Summoners the mod stays off. Saves stay loadable by the unmodded game. In this version: with the Wardrobe mod on, Recette's portrait at the camp is recoloured whole (the top of her head kept its original colour).",
+          "min_loader": "0.7.0",
+          "requires": {},
+          "files": [
+            {
+              "kind": "download",
+              "dest": "mods/summoners/README.md",
+              "url": "https://raw.githubusercontent.com/Francesco149/recettear-mods/summoners-0.4.1/mods/summoners/README.md",
+              "sha256": "951dbcd576bfa1a7a8728080e5733264a9764bb124e6fa8dd7231ce5a7f1286e",
+              "size": 5249
+            },
+            {
+              "kind": "download",
+              "dest": "mods/summoners/camp.lua",
+              "url": "https://raw.githubusercontent.com/Francesco149/recettear-mods/summoners-0.4.1/mods/summoners/camp.lua",
+              "sha256": "ca2e6125f209b274666c4aec54c969943d5059fd6408777a88e7e43b2153ea56",
+              "size": 29138
+            },
+            {
+              "kind": "download",
+              "dest": "mods/summoners/guests.lua",
+              "url": "https://raw.githubusercontent.com/Francesco149/recettear-mods/summoners-0.4.1/mods/summoners/guests.lua",
+              "sha256": "7cfde31c5eaf6c468374ed616c1957de54509c94ee2f5ec978ee6b8b9b793962",
+              "size": 42325
+            },
+            {
+              "kind": "download",
+              "dest": "mods/summoners/init.lua",
+              "url": "https://raw.githubusercontent.com/Francesco149/recettear-mods/summoners-0.4.1/mods/summoners/init.lua",
+              "sha256": "118721f601f71ad5b2fbf15ff0af2be7f48f0691e79fbfede71bfb4e7972012c",
+              "size": 507
+            },
+            {
+              "kind": "download",
+              "dest": "mods/summoners/mod.toml",
+              "url": "https://raw.githubusercontent.com/Francesco149/recettear-mods/summoners-0.4.1/mods/summoners/mod.toml",
+              "sha256": "896b04e6edf2b5edb8d37bd778df9810d1e01ee55ba66753e3065ffbf79f506b",
+              "size": 2184
+            },
+            {
+              "kind": "download",
+              "dest": "mods/summoners/setup.lua",
+              "url": "https://raw.githubusercontent.com/Francesco149/recettear-mods/summoners-0.4.1/mods/summoners/setup.lua",
+              "sha256": "5850ef16e5b0146deb1491fc1ba0fc3a378f50465ad6194a43a7db4fd684ea8a",
+              "size": 30291
+            },
+            {
+              "kind": "download",
+              "dest": "mods/summoners/tables.lua",
+              "url": "https://raw.githubusercontent.com/Francesco149/recettear-mods/summoners-0.4.1/mods/summoners/tables.lua",
+              "sha256": "ce77c2975c5efc7bf9579bdad55aefa94656e7c912a68fe08823b0bf49ff2cbd",
+              "size": 31756
+            }
+          ]
+        }
+      ]
+    },
+    {
       "id": "unlock-menu",
       "name": "Unlock Menu",
       "description": "The full title menu whatever the saves hold: all 8 entries; NEW GAME + and SURVIVAL MODE from any slot (an empty slot = a fresh start). Writes nothing to save.dat.",
@@ -227,6 +296,47 @@
               "url": "https://raw.githubusercontent.com/Francesco149/recettear-mods/wardrobe-0.1.1/mods/wardrobe/regions.txt",
               "sha256": "b8969d3932ebcc2bd4fc8d0e132ee738b88237f29bfa34e6758c7cf9f0a993c6",
               "size": 7706
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "wide-backgrounds",
+      "name": "Wide Backgrounds",
+      "description": "In widescreen, the 4:3 event and menu backgrounds (town square, market, guild, tavern, church, your room, the world map …) are continued to the left and right instead of pillarboxed or zoomed: AI-painted side strips drawn beside the untouched original picture, up to 21:9. Applies with the Backgrounds setting on Auto or Zoom; Pillarbox / Stretch keep the old look.",
+      "keywords": [],
+      "target_games": [
+        "recettear_steam_en_1108"
+      ],
+      "versions": [
+        {
+          "version": "0.2.0",
+          "released": "2026-12-08",
+          "notes": "First release. Widescreen backgrounds continued to the sides instead of pillarboxed or zoomed: AI-painted strips beside the untouched original pictures (20 pictures: the title town, the plaza, market, guild, tavern, church, your room, the mansion, the world map, … with their evening / night versions), up to 21:9. The strips (about 2 MB) are downloaded once at the first start (the loader asks first) and checked against their checksums.",
+          "min_loader": "0.7.0",
+          "requires": {},
+          "files": [
+            {
+              "kind": "download",
+              "dest": "mods/wide-backgrounds/init.lua",
+              "url": "https://raw.githubusercontent.com/Francesco149/recettear-mods/wide-backgrounds-0.2.0/mods/wide-backgrounds/init.lua",
+              "sha256": "3c8e16b58dd1c0891d76d4142545a087b5b852a0db5359c567cd72b72e7d8494",
+              "size": 1843
+            },
+            {
+              "kind": "download",
+              "dest": "mods/wide-backgrounds/mod.toml",
+              "url": "https://raw.githubusercontent.com/Francesco149/recettear-mods/wide-backgrounds-0.2.0/mods/wide-backgrounds/mod.toml",
+              "sha256": "8a3f8e9c847c4f6dcba9b8c5794ef5faf2c73c085247064bcc40169bbe68370f",
+              "size": 1396
+            },
+            {
+              "kind": "download",
+              "dest": "mods/wide-backgrounds/setup.lua",
+              "url": "https://raw.githubusercontent.com/Francesco149/recettear-mods/wide-backgrounds-0.2.0/mods/wide-backgrounds/setup.lua",
+              "sha256": "e1c87a796222d31d2ce62a0eab583fb0ef2b8ce006d236dfec146c43269d3bc5",
+              "size": 2179
             }
           ]
         }

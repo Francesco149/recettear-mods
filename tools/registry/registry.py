@@ -3,13 +3,13 @@
 
   tools/registry/registry.py [--base URL] [--out registry.json] [--check]
 
-One version per mod: the one in its mod.toml (`unlisted = true` in [mod] = not in the registry).  Every file under mods/<id>/ becomes a `download` with its sha256 +
+One version per mod: the one in its mod.toml (`unlisted = true` in [mod] = not in the registry).  Every git-tracked file under mods/<id>/ becomes a `download` with its sha256 +
 size, served at  <base>/mods/<id>/<path>.  Default base = the GitHub raw URL at the tag `<id>-<version>` (so a
 release = tag the commit, push the tag; the hash pins the bytes either way).  `--base http://host:port` = a local
 `python3 -m http.server` in this repo (install tests before anything is pushed).  Release notes + dates:
 tools/registry/notes.json ({id: {version: {released, notes}}}).  --check: exit 1 if registry.json is stale.
 """
-import argparse, hashlib, json, os, sys, tomllib
+import argparse, hashlib, json, os, subprocess, sys, tomllib
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 RAW = "https://raw.githubusercontent.com/Francesco149/recettear-mods/{tag}"
@@ -19,11 +19,12 @@ SOURCE = {"name": "recettear-mods",
 
 
 def files(mod_dir):
-    for d, dirs, fs in os.walk(mod_dir):
-        dirs.sort()
-        for f in sorted(fs):
-            p = os.path.join(d, f)
-            yield os.path.relpath(p, mod_dir).replace(os.sep, "/"), p
+    """the mod's files as git tracks them: what a tag's raw URL can serve (never the gitignored derived data beside
+    them: strips/, bin/, caches)"""
+    out = subprocess.run(["git", "ls-files", "-z", "--", mod_dir], cwd=ROOT, capture_output=True, check=True).stdout
+    for p in sorted(x for x in out.decode().split("\0") if x):
+        full = os.path.join(ROOT, p)
+        yield os.path.relpath(full, mod_dir).replace(os.sep, "/"), full
 
 
 def build(base):
