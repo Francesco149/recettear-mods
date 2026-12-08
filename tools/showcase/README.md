@@ -37,6 +37,27 @@ outside the repo (`~/Videos/`); outputs go to `~/Videos/showcase/` until the sho
   Heal its own `19b_rb_heal`; `plan_retry.lua` also records "plate" (the pinned stock plate, `20_rb_boss`) and waits
   for the reloaded boss's intro (AI 8) to end. `showcase2_site.mp4` for the Pages site.
 
+- **3rd showcase (2026-12-08)** — `showcase3.py OLD_PARTS OLD2_PARTS CLIPS2 CLIPS3 DECK MUSIC.wav [--preview] [--only SEG]`:
+  the 2nd video with every beat that shows a 2D backdrop re-captured with **wide-backgrounds** on (title, town map,
+  fusion at the guild, the map after a defeat; the other segments reused as rendered) and the **summoners** crossover:
+  the camp on the town map, its story scene + menu, the guests in the Adventurers' Guild, each guest's moves (a 1.67×
+  punch-in, a pill per move), the Tonkiness Catacombs (dungeon map, banner, a floor per guest) and the Master Ghost.
+  Output `showcase3_1080p60.mp4` / `_discord` / `_readme` / `_site`.
+  Backdrop clips (same plans and movies as the 2nd, `OUT=/mnt/ephemeral/rml-showcase3/clips EXTRA_MODS=wide-backgrounds
+  EXTRA_CFG=setup_trust=wide-backgrounds`): `wine_cap.sh CTOWN2 plan_town2 --movie town-rounds-week3 --cut 3275 --pace
+  turbo`, `CTOWN3 plan_town3 … --cut 3790`, `CFUS plan_fus --movie guild-fusion-confirm`, `CINS plan_ins --movie
+  dungeon0-wipe --cut 2610` (`MODCFG="rebalance.insurance=true"`), `TITLE plan_title --save @fresh --lockstep`.  The
+  strips come from the mod folder's local `strips/` (gitignored), no download.
+  Summoners clips: `summ_cap.sh Farche arche` / `Fsana sana` / `Fstella stella` / `Fcamp camp` (`video/plan_summ.lua`,
+  movie `guild-roster-8 --cut 1330`, the Special Edition's files: `SOTES=…\ense\`; a 1080p run takes 30–45 min under
+  llvmpipe, four fit side by side; scout first: `STEP=4 summ_cap.sh K… … 854x480`).  The plan opens all five skills
+  and refills SP (`0x438b7dc`, `0x56db0c0`), puts live enemies in front of the guest (actor x / z, the player's
+  `0x56da1d8` / `0x56da1e0`) and holds her invulnerability so a move is shown whole; a floor per guest by
+  `dungeon.warp`.  Caillou's fifth skill (both mages) is a warp across the floor.
+  `summ_cap.sh Fboss boss` = Arche's run with only the boss clip kept: Jade Way's own story event fires on 5F after the
+  warp, the plan plays through it before the Master Ghost's entrance.  Not shown: Arche's second skill (the wave
+  slash) — it spends SP and runs its 30 ticks, but no wave is visible in the wine captures (open, the mod's side).
+
 - `deck_reddit.py RML_DECK_DIR IMG_0165.MOV [-o OUT]` — both loaders' Steam Deck footage as one clean clip (owner
   2026-12-06, Reddit): showcase2's 21/22 deck cuts then SotES's 13_deck, same cuts / speeds / grade / dissolves, no
   chips or plates, no audio; 1080p60 → `~/Videos/showcase/deck_both_reddit.mp4` (~39 s, ~110 MB).

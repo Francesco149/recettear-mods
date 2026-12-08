@@ -5,6 +5,8 @@
 # falls behind and the dump drops frames.  Movies recorded without the sim rows replay differently with them on, so
 # they are off unless SIMDEF=0 (the settings page from a save: SIMDEF=0, so the preset reads Rebalanced).
 #   OUT=/mnt/ephemeral/rml-showcase2/clips tools/showcase/wine_cap.sh CREQ plan_req --movie request-refused-nothing --pace turbo
+#   EXTRA_MODS=wide-backgrounds EXTRA_CFG=setup_trust=wide-backgrounds …: more mods (appended to --mods) / loader cfg
+#   (appended to the one --cfg list); both default empty
 #   scouting first (one frame every 30 ticks): video.plan=plan_scout video.step=30 video.stop=F (see README.md)
 set -u
 HERE=$(cd "$(dirname "$0")" && pwd); MODS_REPO=$(cd "$HERE/../.." && pwd); LOADER=$(cd "$MODS_REPO/../recettear-mod-loader" && pwd)
@@ -16,8 +18,8 @@ export RML_MODS=$STAGE LP_NUM_THREADS=4
 MODCFG=${MODCFG:-}
 [ "${SIMDEF:-1}" = 0 ] || MODCFG="rebalance.combo_keep=false rebalance.late_orders=false rebalance.gear_upgrades=false rebalance.skip_seen=false $MODCFG"
 cd "$LOADER"
-tools/rml up "$N" "$@" --mods display,first-person,free-camera,rebalance,unlock-menu,wardrobe,video,deal_log --screen 1920x1080 \
-  --cfg width=1920 height=1080 aspect=fill display=borderless fps=60 \
+tools/rml up "$N" "$@" --mods display,first-person,free-camera,rebalance,unlock-menu,wardrobe,video,deal_log${EXTRA_MODS:+,$EXTRA_MODS} --screen 1920x1080 \
+  --cfg width=1920 height=1080 aspect=fill display=borderless fps=60 ${EXTRA_CFG:-} \
   --modcfg display.fps=60 free-camera.help=off first-person.help=off video.plan="$P" $MODCFG >/dev/null || exit 1
 D=/mnt/ephemeral/recettear-mod-loader/runs/$N
 until [ -e "$D/mods/video/done.txt" ]; do sleep 10; done

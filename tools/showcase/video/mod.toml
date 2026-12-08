@@ -25,3 +25,8 @@ default = 0
 [config.stop]
 type = "int"
 default = 20000
+
+[config.arg]
+type = "string"
+default = ""
+description = "a plan's own argument (plan_summ: arche | sana | stella | camp)"
