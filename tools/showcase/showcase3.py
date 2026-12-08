@@ -11,6 +11,8 @@ OLD_PARTS = showcase.py's parts (02_wide … 09_overlay are reused as rendered);
 rebalance and Deck segments that show no backdrop are reused as rendered); CLIPS2 = the 2nd showcase's clips; CLIPS3 =
 the new clips (README.md "3rd showcase": wine_cap.sh with EXTRA_MODS=wide-backgrounds, summ_cap.sh), which win over
 CLIPS2 by name.  Output: OUTDIR/showcase3_1080p60.mp4, _discord (< 20 MB), _readme (< 10 MB), _site (45 MB).
+--crossover: only the summoners segments (the parts already rendered) + an end plate → showcase3_crossover_1080p60.mp4
+and showcase3_crossover_discord.mp4 (< 20 MB).
 """
 import argparse, os, subprocess, sys, tempfile
 
@@ -112,6 +114,14 @@ def build(a):
     s = Seg("31_sm_boss", a.boss_a_len + a.boss_b_len)
     s.add(chip(KICK, "The Master Ghost", "a new boss on 5F: it summons\nghosts and myconids"), "bl", 0.4, my=40)
     segs[s.name] = (s, c("Fboss_boss"), pieces([(0, a.boss_a, a.boss_a_len, 1.0, ""), (0, a.boss_b, a.boss_b_len, 1.0, "")]))
+
+    # the crossover-only cut's end plate, over the boss fight going on (dimmed)
+    s = Seg("32_sm_outro", 6.0)
+    s.add(headline(["Fortune Summoners:", "Elemental Guests"],
+                   f"a crossover mod for the Recettear Mod Loader\n{sc.REPO}\nfree + open source (MIT)  ·  you need your own copies of both games",
+                   "center"), "cc", 0.6, 5.9)
+    dim = ",eq=brightness=-0.10:saturation=0.85,gblur=sigma=3:enable='gte(t,0.5)'"
+    segs[s.name] = (s, c("Fboss_boss"), sc.game(a.boss_b + a.boss_b_len, s.dur, dim))
     return segs
 
 
@@ -121,6 +131,7 @@ def main():
     ap.add_argument("music")
     ap.add_argument("-o", "--outdir", default=os.path.expanduser("~/Videos/showcase"))
     ap.add_argument("--preview", action="store_true"); ap.add_argument("--only"); ap.add_argument("--copies", action="store_true")
+    ap.add_argument("--crossover", action="store_true", help="only the summoners segments + an end plate -> showcase3_crossover_1080p60.mp4 / _discord.mp4")
     f = lambda n, d: ap.add_argument("--" + n, type=float, default=d)
     f("title-start", 0.6)
     f("cmap-start", 0.4); f("cmap-len", 4.1)
@@ -164,6 +175,17 @@ def main():
             sc.render_seg(spec[0], spec[1], spec[2], p, tmp, a.preview)
         return p
 
+    if a.crossover:
+        order = []
+        for name in sorted(n for n in new if n != "01_title"):
+            p = os.path.join(tmp, name + ".mp4")
+            order.append(p if os.path.exists(p) and name != "32_sm_outro" else render(name, new[name]))
+        final = out("showcase3_crossover_1080p60")
+        dur = sc.assemble(order, [dur_of(p) for p in order], a.music, final, a.preview)
+        print(final, f"{dur:.1f} s  {os.path.getsize(final) / 1048576:.1f} MB")
+        if not a.preview:
+            sc.small(final, os.path.join(a.outdir, "showcase3_crossover_discord.mp4"), dur, sc.DISCORD_MB)
+        return
     order = []
     order.append(render("01_title", new["01_title"]))
     order += [os.path.join(a.old, n + ".mp4") for n in OLD]
@@ -171,7 +193,7 @@ def main():
         if name.startswith(("21_", "22_", "23_")):
             continue
         order.append(render(name, two[name]) if name in REDO2 else os.path.join(a.old2, name + ".mp4"))
-    for name in sorted(n for n in new if n != "01_title"):
+    for name in sorted(n for n in new if n not in ("01_title", "32_sm_outro")):
         order.append(render(name, new[name]))
     order += [os.path.join(a.old2, "21_deck_launcher.mp4"), os.path.join(a.old2, "22_deck_play.mp4"),
               os.path.join(a.old, "09_overlay.mp4"), os.path.join(a.old2, "23_outro.mp4")]
