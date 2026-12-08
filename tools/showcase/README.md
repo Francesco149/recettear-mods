@@ -50,13 +50,17 @@ outside the repo (`~/Videos/`); outputs go to `~/Videos/showcase/` until the sho
   strips come from the mod folder's local `strips/` (gitignored), no download.
   Summoners clips: `summ_cap.sh Farche arche` / `Fsana sana` / `Fstella stella` / `Fcamp camp` (`video/plan_summ.lua`,
   movie `guild-roster-8 --cut 1330`, the Special Edition's files: `SOTES=…\ense\`; a 1080p run takes 30–45 min under
-  llvmpipe, four fit side by side; scout first: `STEP=4 summ_cap.sh K… … 854x480`).  The plan opens all five skills
-  and refills SP (`0x438b7dc`, `0x56db0c0`), puts live enemies in front of the guest (actor x / z, the player's
-  `0x56da1d8` / `0x56da1e0`) and holds her invulnerability so a move is shown whole; a floor per guest by
-  `dungeon.warp`.  Caillou's fifth skill (both mages) is a warp across the floor.
+  llvmpipe, four fit side by side; scout first: `STEP=4 summ_cap.sh K… … 854x480`).  The moves clip is shot on 4F's open floor (nothing to shoot into): the guest is turned by a short walk Left (the
+  sprite and the attack follow the walk direction; a written yaw `0x56db05c` turns only the attack — the first cut had
+  her hitting sideways and the wave slash flying off screen), the direction in world x / z is measured from that
+  walk, live enemies are pinned in a row in front of her at full health (actor x / z, the player's `0x56da1d8` /
+  `0x56da1e0`), SP and the five skill slots are held (`0x56db0c0`, `0x438b7dc`), invulnerability on.  Every move is in
+  the cut: Arche 4, Sana 7, Stella 7 (Caillou's fifth skill, both mages, is a warp across the floor).  The guild clip
+  walks the cursor Up to the guest's row.  A floor per guest (`f2` Arche, `f3` Sana, `f1` Stella) by `dungeon.warp`.
   `summ_cap.sh Fboss boss` = Arche's run with only the boss clip kept: Jade Way's own story event fires on 5F after the
-  warp, the plan plays through it before the Master Ghost's entrance.  Not shown: Arche's second skill (the wave
-  slash) — it spends SP and runs its 30 ticks, but no wave is visible in the wine captures (open, the mod's side).
+  warp, the plan plays through it before the Master Ghost's entrance.
+  Relaunching a run right after `rml down`: wait a few seconds (`up` refuses a run it still sees as up, and the
+  script's output says so only in its `.out` file).
 
 - `deck_reddit.py RML_DECK_DIR IMG_0165.MOV [-o OUT]` — both loaders' Steam Deck footage as one clean clip (owner
   2026-12-06, Reddit): showcase2's 21/22 deck cuts then SotES's 13_deck, same cuts / speeds / grade / dissolves, no

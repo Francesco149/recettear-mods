@@ -28,7 +28,7 @@ KICK = "mod · summoners"
 
 # plan_summ.lua's move scripts (ticks): 40 lead-in, then per move 12 + the script's length
 MOVES = {
-    "arche": [("Three-hit combo", 93), ("Charged flame thrust", 155), ("Somersault slash", 91), ("Wave slash", 101)],
+    "arche": [("Three-hit combo", 93), ("Charged flame thrust", 155), ("Somersault slash", 91), ("Wave slash", 111)],
     "sana": [("Staff", 51), ("Charged shot: three water bolts", 140), ("Wind Cutter", 91), ("Ice: press again to raise it early", 127),
              ("Homing magic", 111), ("Orb ring", 121), ("Warp", 131)],
     "stella": [("Dagger", 51), ("Charge magic", 140), ("Explosion", 101), ("Ice: press again to raise it early", 127), ("Homing magic", 111),
@@ -94,12 +94,14 @@ def build(a):
                     pieces([(i, a.guild_start, a.guild_len, 1.0, "") for i in range(3)]))
 
     # S4..S6 — each guest's moves, zoomed in on her
-    segs["27_sm_arche"] = moves_seg("27_sm_arche", "arche", c("Farche_moves"), "Arche", "a swordswoman, in her own\nFortune Summoners animations",
-                                    [(0.0, 1.6, 1.0), (0.9, 1.9, 1.0), (0.0, 1.5, 1.0), None], a.zx, a.zy)
+    segs["27_sm_arche"] = moves_seg("27_sm_arche", "arche", c("Farche_moves"), "Arche", "a swordswoman, fighting in her own\nFortune Summoners animations",
+                                    [(0.0, 1.5, 1.0), (0.8, 1.7, 1.0), (0.0, 1.2, 1.0), (0.2, 1.2, 1.0)], a.zx, a.zy)
     segs["28_sm_sana"] = moves_seg("28_sm_sana", "sana", c("Fsana_moves"), "Sana", "a mage of water and wind",
-                                   [(0.0, 0.9, 1.0), (0.9, 1.5, 1.0), (0.25, 1.3, 1.0), (0.2, 1.9, 1.0), None, (0.2, 1.5, 1.0), (0.5, 1.9, 1.0)], a.zx, a.zy)
+                                   [(0.0, 0.85, 1.0), (0.9, 1.4, 1.0), (0.2, 1.2, 1.0), (0.2, 1.8, 1.0), (0.0, 1.4, 1.0), (0.2, 1.5, 1.0),
+                                    (0.3, 1.8, 1.0)], a.zx, a.zy)
     segs["29_sm_stella"] = moves_seg("29_sm_stella", "stella", c("Fstella_moves"), "Stella", "a sorceress with a dagger\nand a book of spells",
-                                     [(0.0, 0.8, 1.0), (0.9, 1.4, 1.0), (0.2, 1.5, 1.0), None, (0.4, 1.5, 1.0), (0.2, 1.5, 1.0), None], a.zx, a.zy)
+                                     [(0.0, 0.85, 1.0), (0.9, 1.4, 1.0), (0.15, 1.2, 1.0), (0.2, 1.8, 1.0), (0.0, 1.4, 1.0), (0.2, 1.5, 1.0),
+                                      (0.3, 1.8, 1.0)], a.zx, a.zy)
 
     # S7 — the Catacombs: the guild's dungeon map, the floor banner, a floor per guest, the boss
     s = Seg("30_sm_cata", 0.0)
@@ -109,7 +111,7 @@ def build(a):
     s.dur = t1 + 3 * a.fl_len
     s.add(chip(KICK, "A New Dungeon", "the Tonkiness Catacombs: on the guild's map,\nUp from Jade Way"), "bl", 0.4, t1 - 0.1, my=40)
     s.add(pill("five floors of Fortune Summoners' monsters", size=28, fill=AMBER), "tc", t1 + 0.2, my=36, slide=0)
-    segs[s.name] = (s, c("Farche_dmap") + c("Farche_enter") + c("Farche_f2") + c("Fsana_f3") + c("Fstella_f4"), pieces(ps))
+    segs[s.name] = (s, c("Farche_dmap") + c("Farche_enter") + c("Farche_f2") + c("Fsana_f3") + c("Fstella_f1"), pieces(ps))
 
     s = Seg("31_sm_boss", a.boss_a_len + a.boss_b_len)
     s.add(chip(KICK, "The Master Ghost", "a new boss on 5F: it summons\nghosts and myconids"), "bl", 0.4, my=40)
@@ -137,9 +139,9 @@ def main():
     f("cmap-start", 0.4); f("cmap-len", 4.1)
     f("camp-a", 3.0); f("camp-a-len", 5.0); f("camp-speed", 2.0); f("camp-b", 28.6); f("camp-b-len", 3.2)
     f("guild-start", 0.4); f("guild-len", 2.2)
-    f("zx", 354); f("zy", 240)
+    f("zx", 60); f("zy", 150)
     f("dmap-start", 0.2); f("dmap-len", 2.1); f("enter-start", 0.0); f("enter-len", 2.4)
-    f("f2-start", 0.3); f("f3-start", 3.8); f("f4-start", 5.8); f("fl-len", 2.8)
+    f("f2-start", 0.3); f("f3-start", 5.3); f("f4-start", 0.4); f("fl-len", 2.8)
     f("boss-a", 0.3); f("boss-a-len", 3.2); f("boss-b", 10.0); f("boss-b-len", 3.8)
     a = ap.parse_args()
     a.zx, a.zy = int(a.zx), int(a.zy)
